@@ -399,8 +399,17 @@ export default function MapPage() {
 
           <div className="map-overlay">
             <div className="map-mobile-tools">
-              <button type="button" onClick={() => setFiltersOpen(current => !current)} aria-expanded={filtersOpen} aria-controls="map-filters">Filters</button>
-              <strong>{loading ? 'Loading lots…' : `${shown.length} ${shown.length === 1 ? 'lot' : 'lots'} found`}</strong>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(current => !current)}
+                aria-expanded={filtersOpen}
+                aria-controls="map-filters"
+                aria-label={activeFilters.length ? `Filters, ${activeFilters.length} active` : 'Filters'}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+                <span>Filters</span>
+                {activeFilters.length > 0 && <span className="map-mobile-filter-count">{activeFilters.length}</span>}
+              </button>
               <div className="map-view-switch" role="group" aria-label="Choose map or list view">
                 <button type="button" className={mobileView === 'map' ? 'on' : ''} aria-pressed={mobileView === 'map'} onClick={() => setMobileView('map')}>Map</button>
                 <button type="button" className={mobileView === 'list' ? 'on' : ''} aria-pressed={mobileView === 'list'} onClick={() => { setMobileView('list'); setFiltersOpen(false) }}>List</button>
@@ -409,17 +418,22 @@ export default function MapPage() {
 
             <section id="map-results" className={`map-results${resultsOpen ? ' is-open' : ''}`} aria-label="Matching lots">
               <div className="map-results-head">
-                <span>{loading ? 'Loading mapped lots…' : `${shown.length} ${shown.length === 1 ? 'result' : 'results'}`}</span>
+                <span>{loading ? 'Loading lots…' : `${shown.length} ${shown.length === 1 ? 'result' : 'results'}`}</span>
                 {activeFilters.length > 0 && <span>{activeFilters.length} active {activeFilters.length === 1 ? 'filter' : 'filters'}</span>}
+                <button type="button" className="map-results-expand" onClick={toggleResults} aria-expanded={resultsOpen} aria-controls="map-results-list" aria-label={resultsOpen ? 'Collapse lot results' : 'Expand lot results'}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6" /></svg>
+                </button>
                 <button type="button" className="map-results-close" onClick={() => setResultsOpen(false)} aria-label="Hide lot results">×</button>
               </div>
-              {loading && <div className="map-loading" role="status">Loading mapped lots…</div>}
-              {!loading && !loadError && shown.length === 0 && (
-                <div className="map-empty"><h2>No lots match these filters</h2><p>Try a wider price range, another barangay, or clear the filters.</p><button type="button" className="pri" onClick={resetFilters}>Clear all filters</button></div>
-              )}
-              {!loading && shown.map(lot => (
-                <LotCard key={lot.id} lot={lot} variant="map" onSelect={choose} onViewMap={viewOnMap} selected={lot.id === selectedId} />
-              ))}
+              <div id="map-results-list" className="map-results-list">
+                {loading && <div className="map-loading" role="status">Loading mapped lots…</div>}
+                {!loading && !loadError && shown.length === 0 && (
+                  <div className="map-empty"><h2>No lots match these filters</h2><p>Try a wider price range, another barangay, or clear the filters.</p><button type="button" className="pri" onClick={resetFilters}>Clear all filters</button></div>
+                )}
+                {!loading && shown.map(lot => (
+                  <LotCard key={lot.id} lot={lot} variant="map" onSelect={choose} onViewMap={viewOnMap} selected={lot.id === selectedId} />
+                ))}
+              </div>
             </section>
 
             {sel && !detailsOpen && (
@@ -437,6 +451,7 @@ export default function MapPage() {
 
             {sel && detailsOpen && (
               <section id="selected-lot-details" className="map-detail" aria-labelledby="selected-lot-title">
+                <div className="map-detail-grip" aria-hidden="true" />
                 <div className="map-detail-head-actions">
                   <button type="button" className="map-collapse-details" onClick={() => { setDetailsOpen(false); setStreetOpen(false) }} aria-label="Collapse lot details" title="Collapse lot details">
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
