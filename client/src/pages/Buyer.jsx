@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { api, peso } from '../api'
 import { useAuth } from '../useAuth'
 import LotCard from '../LotCard'
+import VerifiedBadge from '../VerifiedBadge'
 import Header from '../Header'
 import './seller.css'
 
@@ -122,10 +123,11 @@ export default function Buyer() {
     })
   }
 
-  const steps = [
-    ['Create your account', true],
-    ['Add your contact number', !!profile?.phone],
-    ['Save your first lot', saved.length > 0]
+  const buyerSteps = [
+    { title: 'Browse and filter', text: 'Open the map and narrow lots by barangay, price, size, land type, and nearby landmark.' },
+    { title: 'Open a lot', text: 'Select a marker or card to review the boundary, photos, price, seller, and availability.' },
+    { title: 'Save and compare', text: 'Save up to three lots, then compare their price, area, location, and seller side by side.' },
+    { title: 'Contact and verify', text: 'Use the listed contact number, visit the property, and confirm ownership and condition before deciding.' }
   ]
 
   return (
@@ -160,19 +162,19 @@ export default function Buyer() {
 
         {!dataLoading && tab === 'overview' && (
           <>
-            <div className="sd-grid2">
-              <div className="sd-card">
-                <h2>Getting started</h2>
-                <ul className="sd-check">
-                  {steps.map(([title, done]) => <li key={title} className={done ? 'done' : ''}><span className="sd-tick">{done ? '✓' : ''}</span><span>{title}</span></li>)}
-                </ul>
+            <div className="sd-card sd-buyer-guide">
+              <div className="sd-section-head">
+                <div><span className="sd-eyebrow">Buyer guide</span><h2>Find your lot in four steps</h2><p className="mu">Use this flow to move from browsing to a verified site visit.</p></div>
+                <Link className="bd-link lime" to="/map">Browse lots</Link>
               </div>
-              <div className="sd-card">
-                <h2>Tips for finding a lot</h2>
-                <p className="mu">Use the filters on the map to narrow lots by barangay, price, size, land type, and distance from a landmark.</p>
-                <p className="mu">Save up to three lots and use the comparison table to review their key details side by side.</p>
-                <p className="mu">Boundaries are approximate. Visit the site and confirm the lot with the seller and a licensed geodetic engineer before deciding.</p>
-              </div>
+              <ol className="sd-guide-steps">
+                {buyerSteps.map((step, index) => (
+                  <li key={step.title}>
+                    <span aria-hidden="true">{index + 1}</span>
+                    <div><h3>{step.title}</h3><p>{step.text}</p></div>
+                  </li>
+                ))}
+              </ol>
             </div>
 
             <div className="sd-card sd-full">
@@ -197,7 +199,7 @@ export default function Buyer() {
                 lot={lot}
                 variant="compact"
                 mapUrl={'/map?lot=' + lot.id}
-                meta={<span className="mu">{lot.seller_phone ? <>Seller: {lot.seller_name || 'seller'} · <a href={'tel:' + lot.seller_phone}>{lot.seller_phone}</a></> : 'No contact number listed'}{lot.status !== 'available' && <span className="sd-lot-note">This lot is {lot.status} and may no longer be open to buyers.</span>}</span>}
+                meta={<span className="mu">Seller: {lot.seller_name || 'seller'} {lot.seller_verified && <VerifiedBadge compact />}{lot.seller_phone ? <> · <a href={'tel:' + lot.seller_phone}>{lot.seller_phone}</a></> : <span className="sd-lot-note">No contact number listed</span>}{lot.status !== 'available' && <span className="sd-lot-note">This lot is {lot.status} and may no longer be open to buyers.</span>}</span>}
                 actions={<>
                   <button type="button" className={compareIds.includes(lot.id) ? 'compare-on' : ''} aria-pressed={compareIds.includes(lot.id)} onClick={() => toggleCompare(lot)}>{compareIds.includes(lot.id) ? '✓ Comparing' : 'Compare'}</button>
                   <button type="button" className="del" onClick={() => remove(lot)}>Remove</button>
@@ -214,6 +216,7 @@ export default function Buyer() {
                   <tr><th scope="row">Area</th>{compared.map(lot => <td key={lot.id}>{Math.round(lot.area_sqm).toLocaleString()} m²</td>)}</tr>
                   <tr><th scope="row">Price per m²</th>{compared.map(lot => <td key={lot.id}>{lot.area_sqm ? peso(Math.round(lot.price / lot.area_sqm)) : '-'}</td>)}</tr>
                   <tr><th scope="row">Barangay</th>{compared.map(lot => <td key={lot.id}>{lot.barangay}</td>)}</tr>
+                  <tr><th scope="row">Seller</th>{compared.map(lot => <td key={lot.id}>{lot.seller_name || '-'}{lot.seller_verified && <><br /><VerifiedBadge compact /></>}</td>)}</tr>
                   <tr><th scope="row">Land type</th>{compared.map(lot => <td key={lot.id}>{lot.land_type}</td>)}</tr>
                   <tr><th scope="row">Status</th>{compared.map(lot => <td key={lot.id}><span className={'badge ' + lot.status}>{lot.status}</span></td>)}</tr>
                   <tr><th scope="row">Nearest road</th>{compared.map(lot => <td key={lot.id}>{lot.nearest_road || '-'}</td>)}</tr>

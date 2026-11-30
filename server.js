@@ -29,6 +29,8 @@ const STATUS = ['available', 'reserved', 'sold'];
 const TYPES = ['residential', 'agricultural', 'commercial', 'industrial'];
 const FIELDS = ['title', 'barangay', 'address', 'nearest_road', 'landmark', 'price', 'area_sqm',
   'land_type', 'status', 'seller_name', 'seller_phone', 'description', 'boundary', 'boundary_fingerprint', 'center_lat', 'center_lng'];
+const LOT_SELECT = `SELECT l.*, COALESCE(p.verified, false) AS seller_verified
+  FROM lots l LEFT JOIN profiles p ON p.id = l.owner_id`;
 
 function clean(b) {
   const t = x => String(x ?? '').trim();
@@ -144,7 +146,8 @@ const userView = profile => profile && ({
   name: profile.name,
   email: profile.email,
   picture: profile.picture || '',
-  role: profile.role
+  role: profile.role,
+  verified: profile.verified === true
 });
 
 async function withPhotos(rows) {
@@ -246,9 +249,10 @@ async function deleteLot(id, ownerId = null) {
 }
 
 app.get('/api/lots', optionalAuth, async (req, res) => {
-  const rows = req.profile?.role === 'admin'
-    ? await db.query('SELECT * FROM lots ORDER BY id DESC')
-    : await db.query("SELECT * FROM lots WHERE approval = 'approved' ORDER BY id DESC");
+  const sql = req.profile?.role === 'admin'
+    ? `${LOT_SELECT} ORDER BY l.id DESC`
+    : `${LOT_SELECT} WHERE l.approval = 'approved' ORDER BY l.id DESC`;
+  const rows = await db.query(sql);
   res.json(await withPhotos(rows.rows));
 });
 
@@ -335,6 +339,29 @@ app.delete('/api/lots/:id', optionalAuth, admin, async (req, res) => {
 
 app.get('/api/admin/me', optionalAuth, (req, res) => res.json({ admin: req.profile?.role === 'admin' }));
 
+app.get('/api/admin/sellers', optionalAuth, admin, async (req, res) => {
+  const result = await db.query(`SELECT p.id, p.name, p.email, p.phone, p.barangay,
+    p.verified, p.created_at, COUNT(l.id)::int AS lot_count
+    FROM profiles p LEFT JOIN lots l ON l.owner_id = p.id
+    WHERE p.role = 'seller'
+    GROUP BY p.id
+    ORDER BY p.verified DESC, lower(p.name), p.created_at`);
+  res.json(result.rows);
+});
+
+app.patch('/api/admin/sellers/:id/verification', optionalAuth, admin, async (req, res) => {
+  const id = String(req.params.id || '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+    return res.status(400).json({ error: 'Invalid seller.' });
+  if (typeof req.body?.verified !== 'boolean')
+    return res.status(400).json({ error: 'Verification must be true or false.' });
+  const result = await db.query(
+    "UPDATE profiles SET verified = $1 WHERE id = $2 AND role = 'seller' RETURNING id",
+    [req.body.verified, id]
+  );
+  result.rowCount ? res.json({ ok: true }) : res.status(404).json({ error: 'Seller not found.' });
+});
+
 app.get('/api/admin/feedback', optionalAuth, admin, async (req, res) => {
   const average = await db.one(`SELECT COUNT(*)::int AS count,
     AVG(functionality) AS functionality, AVG(usability) AS usability,
@@ -402,7 +429,7 @@ app.delete('/api/admin/lots/:id/photos/:photoId', optionalAuth, admin, async (re
 
 app.get('/api/seller/profile', optionalAuth, requireRole('seller'), async (req, res) => {
   const profile = await db.one(
-    'SELECT name, email, phone, street, barangay, city, province, created_at FROM profiles WHERE id = $1',
+    'SELECT name, email, phone, street, barangay, city, province, verified, created_at FROM profiles WHERE id = $1',
     [req.profile.id]
   );
   res.json(profile);
@@ -417,7 +444,7 @@ app.patch('/api/seller/profile', optionalAuth, requireRole('seller'), async (req
 });
 
 app.get('/api/seller/lots', optionalAuth, requireRole('seller'), async (req, res) => {
-  const result = await db.query('SELECT * FROM lots WHERE owner_id = $1 ORDER BY id DESC', [req.profile.id]);
+  const result = await db.query(`${LOT_SELECT} WHERE l.owner_id = $1 ORDER BY l.id DESC`, [req.profile.id]);
   res.json(await withPhotos(result.rows));
 });
 
@@ -579,7 +606,7 @@ app.patch('/api/buyer/profile', optionalAuth, requireRole('buyer'), async (req, 
 });
 
 app.get('/api/buyer/favorites', optionalAuth, requireRole('buyer'), async (req, res) => {
-  const result = await db.query(`SELECT l.* FROM favorites f JOIN lots l ON l.id = f.lot_id
+  const result = await db.query(`${LOT_SELECT} JOIN favorites f ON f.lot_id = l.id
     WHERE f.user_id = $1 AND l.approval = 'approved' ORDER BY f.created_at DESC`, [req.profile.id]);
   res.json(await withPhotos(result.rows));
 });

@@ -70,6 +70,17 @@
           <div class="admin-table-scroll"><table id="tbl"></table></div>
         </section>
 
+        <section class="admin-seller-section" aria-labelledby="seller-title">
+          <div class="admin-section-head"><h2 id="seller-title">Seller verification</h2><span id="seller-count" class="mu" aria-live="polite"></span></div>
+          <p class="mu admin-seller-help">Verify sellers after confirming their profile and contact details. The checkmark appears on their public listings.</p>
+          <div class="admin-review-tools admin-seller-tools">
+            <div><label for="seller-search">Search sellers</label><input id="seller-search" type="search" placeholder="Name, email, or barangay"></div>
+            <div><label for="seller-filter">Verification status</label><select id="seller-filter"><option value="all">All sellers</option><option value="unverified">Not verified</option><option value="verified">Verified</option></select></div>
+          </div>
+          <div id="seller-msg" class="admin-seller-message" role="status" aria-live="polite"></div>
+          <div class="admin-table-scroll" tabindex="0" role="region" aria-labelledby="seller-title"><table id="seller-tbl"></table></div>
+        </section>
+
         <section class="admin-feedback-section" aria-labelledby="feedback-title">
           <h2 id="feedback-title">Evaluation feedback</h2>
           <div id="fbsum" class="mu" aria-live="polite">Loading…</div>

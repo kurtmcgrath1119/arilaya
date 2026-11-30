@@ -1,8 +1,8 @@
 import { api } from './api'
 import { getSupabase } from './supabase'
 
-let map, poly, pts = [], vtx = [], lots = [], editing = null, photoLotId = null, others, started = false;
-let reviewFilter = 'pending', reviewQuery = '';
+let map, poly, pts = [], vtx = [], lots = [], sellers = [], editing = null, photoLotId = null, others, started = false;
+let reviewFilter = 'pending', reviewQuery = '', sellerFilter = 'all', sellerQuery = '';
 const FIELDS = ['title', 'barangay', 'land_type', 'price', 'status', 'address', 'nearest_road', 'landmark',
   'seller_name', 'seller_phone', 'description'];
 const COLORS = { available: '#0f6e56', reserved: '#ba7517', sold: '#888780' };
@@ -11,7 +11,19 @@ function showMessage(text, ok = true) {
   $('msg').innerHTML = `<div class="${ok ? 'ok' : 'err'}">${esc(text)}</div>`;
 }
 
-async function runAction(button, task) {
+function showSellerMessage(text, ok = true) {
+  const target = $('seller-msg');
+  target.textContent = text;
+  target.className = `admin-seller-message ${ok ? 'ok' : 'err'}`;
+  target.setAttribute('role', ok ? 'status' : 'alert');
+}
+
+function verifiedMark(verified) {
+  if (!verified) return '';
+  return '<span class="admin-verified" role="img" aria-label="Verified seller" title="Verified seller"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="m10 1.4 2.2 1.4 2.5-.2 1.1 2.3 2.3 1.1-.2 2.5 1.4 2.2-1.4 2.2.2 2.5-2.3 1.1-1.1 2.3-2.5-.2L10 18.8l-2.2-1.4-2.5.2-1.1-2.3-2.3-1.1.2-2.5L.7 9.5l1.4-2.2-.2-2.5 2.3-1.1 1.1-2.3 2.5.2L10 1.4ZM5 10.4l1.4-1.4L8.6 11.2l5-5 1.4 1.4-6.4 6.4L5 10.4Z"/></svg></span>';
+}
+
+async function runAction(button, task, onError = showMessage) {
   if (button.disabled) return;
   const label = button.textContent;
   button.disabled = true;
@@ -19,7 +31,7 @@ async function runAction(button, task) {
   try {
     await task();
   } catch (err) {
-    showMessage(err.message, false);
+    onError(err.message, false);
   } finally {
     button.disabled = false;
     button.textContent = label;
@@ -98,6 +110,9 @@ async function start() {
   $('tbl').onclick = onTable;
   $('review-search').oninput = event => { reviewQuery = event.target.value.trim().toLowerCase(); renderLots(); };
   $('review-filter').onchange = event => { reviewFilter = event.target.value; renderLots(); };
+  $('seller-tbl').onclick = onSellerTable;
+  $('seller-search').oninput = event => { sellerQuery = event.target.value.trim().toLowerCase(); renderSellers(); };
+  $('seller-filter').onchange = event => { sellerFilter = event.target.value; renderSellers(); };
   $('photo-dialog-close').onclick = () => $('photo-dialog').close();
   $('photo-dialog').addEventListener('click', event => { if (event.target === $('photo-dialog')) $('photo-dialog').close(); });
   $('photo-upload-form').addEventListener('submit', event => {
@@ -106,7 +121,7 @@ async function start() {
   });
   $('photo-dialog-grid').addEventListener('click', onPhotoGrid);
   resetForm();
-  await loadLots();
+  await Promise.all([loadLots(), loadSellers()]);
   loadFeedback();
 }
 
@@ -175,12 +190,67 @@ function renderLots() {
     const photoCount = lot.photos?.length || 0;
     const updated = String(lot.updated_at || lot.created_at || '').slice(0, 10);
     return `<tr>
-      <td><div class="admin-lot">${photo ? `<img src="${esc(photo)}" alt="" width="72" height="54" loading="lazy">` : '<span class="admin-no-photo">No photo</span>'}<div><strong>${esc(lot.title)}</strong><br><span class="mu">${esc(lot.barangay)} · ${peso(lot.price)} · ${lot.status}</span></div></div></td>
+      <td><div class="admin-lot">${photo ? `<img src="${esc(photo)}" alt="" width="72" height="54" loading="lazy">` : '<span class="admin-no-photo">No photo</span>'}<div><strong>${esc(lot.title)}</strong><br><span class="mu">${esc(lot.barangay)} · ${peso(lot.price)} · ${lot.status}</span><br><span class="admin-lot-seller">${esc(lot.seller_name || 'Unknown seller')} ${verifiedMark(lot.seller_verified)}</span></div></div></td>
       <td><span class="badge ${approval}">${esc(approval)}</span></td>
       <td><span class="mu">${esc(updated || '-')}</span></td>
       <td><div class="admin-row-actions">${approval !== 'approved' ? `<button data-act="approve" data-id="${lot.id}">Approve</button>` : ''}${approval === 'pending' ? `<button data-act="reject" data-id="${lot.id}">Reject</button>` : ''}<button data-act="photos" data-id="${lot.id}">Photos (${photoCount})</button><button data-act="edit" data-id="${lot.id}">Edit</button><button class="del" data-act="del" data-id="${lot.id}">Delete</button></div></td>
     </tr>`;
   }).join('');
+}
+
+function visibleSellers() {
+  return sellers.filter(seller => {
+    const matchesStatus = sellerFilter === 'all' || (sellerFilter === 'verified' ? seller.verified : !seller.verified);
+    const haystack = [seller.name, seller.email, seller.phone, seller.barangay].join(' ').toLowerCase();
+    return matchesStatus && (!sellerQuery || haystack.includes(sellerQuery));
+  });
+}
+
+async function loadSellers() {
+  $('seller-count').textContent = 'Loading…';
+  try {
+    sellers = await api('/api/admin/sellers');
+    renderSellers();
+  } catch (err) {
+    $('seller-count').textContent = 'Unavailable';
+    $('seller-tbl').innerHTML = `<caption class="visually-hidden">Seller verification list</caption><tr><td><div class="err">${esc(err.message)}</div></td></tr>`;
+  }
+}
+
+function renderSellers() {
+  const visible = visibleSellers();
+  const caption = '<caption class="visually-hidden">Seller verification list</caption>';
+  $('seller-count').textContent = `${visible.length} shown`;
+  if (visible.length === 0) {
+    $('seller-tbl').innerHTML = caption + '<tr><td><div class="admin-empty">No sellers match this filter.</div></td></tr>';
+    return;
+  }
+  $('seller-tbl').innerHTML = caption + '<thead><tr><th scope="col">Seller</th><th scope="col">Contact</th><th scope="col">Listings</th><th scope="col">Verification</th><th scope="col">Action</th></tr></thead><tbody>' + visible.map(seller => {
+    const name = seller.name || 'Unnamed seller';
+    const joined = String(seller.created_at || '').slice(0, 10);
+    return `<tr>
+      <th scope="row"><strong>${esc(name)}</strong><br><span class="mu">${esc(seller.email)}</span>${joined ? `<br><span class="mu">Joined ${esc(joined)}</span>` : ''}</th>
+      <td>${seller.phone ? `<a href="tel:${esc(seller.phone)}">${esc(seller.phone)}</a>` : '<span class="mu">No phone</span>'}<br><span class="mu">${esc(seller.barangay || 'Barangay not set')}</span></td>
+      <td>${Number(seller.lot_count || 0)}</td>
+      <td>${seller.verified ? '<span class="admin-verification-state">' + verifiedMark(true) + 'Verified</span>' : '<span class="mu">Not verified</span>'}</td>
+      <td><button type="button" class="${seller.verified ? 'del' : 'pri'}" data-act="${seller.verified ? 'revoke' : 'verify'}" data-seller-id="${esc(seller.id)}" aria-label="${seller.verified ? 'Revoke verification for' : 'Verify'} ${esc(name)}">${seller.verified ? 'Revoke' : 'Verify'}</button></td>
+    </tr>`;
+  }).join('') + '</tbody>';
+}
+
+function onSellerTable(event) {
+  const button = event.target.closest('button[data-act]');
+  if (!button || button.disabled) return;
+  const seller = sellers.find(item => item.id === button.dataset.sellerId);
+  if (!seller) return;
+  const verify = button.dataset.act === 'verify';
+  const name = seller.name || 'this seller';
+  if (!verify && !confirm(`Remove verified status from ${name}?`)) return;
+  runAction(button, async () => {
+    await api('/api/admin/sellers/' + seller.id + '/verification', { method: 'PATCH', body: { verified: verify } });
+    await Promise.all([loadSellers(), loadLots()]);
+    showSellerMessage(verify ? `${name} is now verified.` : `Verification removed from ${name}.`);
+  }, showSellerMessage);
 }
 
 function onTable(event) {

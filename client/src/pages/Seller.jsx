@@ -3,9 +3,11 @@ import { Navigate } from 'react-router-dom'
 import { MapContainer, Polygon, Marker, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import { api, peso, toLL, areaSqm, BARANGAYS, LAND_TYPES, MAMBURAO } from '../api'
+import PriceInput from '../PriceInput'
 import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '../mapConfig'
 import { useAuth } from '../useAuth'
 import LotCard from '../LotCard'
+import VerifiedBadge from '../VerifiedBadge'
 import MapBaseLayers from '../MapBaseLayers'
 import Header from '../Header'
 import './seller.css'
@@ -132,6 +134,12 @@ function LotForm({ lot, profile, onSaved, onCancel }) {
 
   const set = key => event => {
     setV({ ...v, [key]: event.target.value })
+    resetDuplicates()
+    setErr('')
+  }
+
+  function changePrice(value) {
+    setV({ ...v, price: value })
     resetDuplicates()
     setErr('')
   }
@@ -288,7 +296,7 @@ function LotForm({ lot, profile, onSaved, onCancel }) {
             <div className="two">
               <div><label htmlFor={`${id}-barangay`}>Barangay</label><select id={`${id}-barangay`} name="barangay" value={v.barangay} onChange={set('barangay')}>{BARANGAYS.map(item => <option key={item}>{item}</option>)}</select></div>
               <div><label htmlFor={`${id}-type`}>Land type</label><select id={`${id}-type`} name="land_type" value={v.land_type} onChange={set('land_type')}>{LAND_TYPES.map(item => <option key={item}>{item}</option>)}</select></div>
-              <div><label htmlFor={`${id}-price`}>Price (₱) <span className="sd-required" aria-hidden="true">*</span></label><input id={`${id}-price`} name="price" required type="number" min="0" step="0.01" value={v.price} onChange={set('price')} enterKeyHint="next" /></div>
+              <div><label htmlFor={`${id}-price`}>Price (₱) <span className="sd-required" aria-hidden="true">*</span></label><PriceInput id={`${id}-price`} name="price" required value={v.price} onValueChange={changePrice} placeholder="e.g. 1,250,000" enterKeyHint="next" aria-describedby={`${id}-price-help`} /><p className="sd-field-help" id={`${id}-price-help`}>Numbers only. Commas are added automatically, for example 1,250,000.</p></div>
               <div><label htmlFor={`${id}-status`}>Availability</label><select id={`${id}-status`} name="status" value={v.status} onChange={set('status')}><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select></div>
             </div>
             <label htmlFor={`${id}-address`}>Street / address</label>
@@ -443,9 +451,11 @@ function ProfileTab({ profile, setProfile, flash }) {
       <table><tbody>
         <tr><td>Name</td><td>{profile.name}</td></tr>
         <tr><td>Email</td><td>{profile.email}</td></tr>
+        <tr><td>Verification</td><td>{profile.verified ? <VerifiedBadge /> : <span className="sd-unverified">Not verified</span>}</td></tr>
         <tr><td>Address</td><td>{address || '-'}</td></tr>
         <tr><td>Member since</td><td>{(profile.created_at || '').slice(0, 10)}</td></tr>
       </tbody></table>
+      <p className="mu sd-verification-note">Verification is controlled by an administrator after checking the seller’s profile and contact details. It does not guarantee land titles or property condition.</p>
       <label htmlFor={`${id}-phone`}>Contact number (shown to buyers)</label>
       <input id={`${id}-phone`} value={phone} onChange={event => setPhone(event.target.value)} placeholder="09171234567" inputMode="tel" autoComplete="tel" />
       {err && <div className="err" role="alert">{err}</div>}

@@ -51,6 +51,7 @@ const FAQS = [
   ['Is AriLaya free to browse?', 'Yes. Buyers can search approved listings, open lot photos, view boundaries, and see seller contact details without paying a fee.'],
   ['How accurate are the lot boundaries?', 'Sellers draw the corners on the map, and AriLaya estimates the area from those points. Boundaries are approximate and must be confirmed by a licensed geodetic engineer.'],
   ['When will my listing appear on the map?', 'New listings and edits are reviewed by an administrator first. You can track the review state in your seller dashboard.'],
+  ['What does the verified seller checkmark mean?', 'An administrator checked the seller’s profile and contact details. The checkmark does not replace your own due diligence on ownership, land titles, or property condition.'],
   ['Does AriLaya handle payments or land titles?', 'No. AriLaya is a discovery and listing platform. Buyers and sellers handle payment, documents, and title verification directly.'],
   ['How do I contact a seller?', 'Open a lot on the map and use the contact number shown in its details. You can also save the lot and return to it from your buyer dashboard.']
 ]

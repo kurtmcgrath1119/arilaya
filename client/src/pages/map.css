@@ -114,6 +114,7 @@
 .map-detail-facts > div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; padding-block: 10px; border-block-end: 1px solid var(--line); font-size: 13px; }
 .map-detail-facts dt { color: var(--mu); }
 .map-detail-facts dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.map-seller { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
 .map-detail-facts .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
 .map-boundary-sides { margin: 16px 0 0; font-size: 13px; font-variant-numeric: tabular-nums; }
 .map-boundary-sides span { display: block; margin-block-end: 4px; color: var(--mu); font-size: 12px; }

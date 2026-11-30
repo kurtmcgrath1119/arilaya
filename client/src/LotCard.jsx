@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import LotPhotos from './LotPhotos'
+import VerifiedBadge from './VerifiedBadge'
 import { peso } from './api'
 import './lot-card.css'
 
@@ -28,7 +29,8 @@ export default function LotCard({ lot, mapUrl, onViewMap, onSelect, selected = f
       <div className="lot-card-body">
         <div className="lot-card-kicker">
           <span className={`badge ${lot.status}`}>{lot.status}</span>
-          <span>{formatType(lot.land_type)}</span>
+          <span className="lot-card-type">{formatType(lot.land_type)}</span>
+          {lot.seller_verified && <VerifiedBadge compact />}
         </div>
         <h3>{title}</h3>
         {meta}

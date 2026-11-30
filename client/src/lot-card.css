@@ -12,8 +12,10 @@
 .lot-card .lot-photo,
 .lot-card .lot-photo-empty { margin: 0; border: 0; border-radius: 0; }
 .lot-card-body { padding: 16px; }
-.lot-card-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--mu, #5f6f66); font-size: 12px; }
+.lot-card-kicker { display: flex; align-items: center; justify-content: flex-start; gap: 8px; color: var(--mu, #5f6f66); font-size: 12px; }
 .lot-card-kicker .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: capitalize; }
+.lot-card-type { margin-inline-start: auto; }
+.lot-card-kicker .verified-badge { margin-inline-start: 0; }
 .lot-card h3 { margin: 12px 0 8px; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .lot-card h3 a,
 .lot-card-title-button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
@@ -50,7 +52,7 @@
 .lot-card-map .lot-card-facts { margin-block-start: 6px; }
 .lot-card-map .lot-card-footer { margin-block-start: 12px; padding-block-start: 8px; }
 .lot-card-map .lot-card-footer strong { font-size: 16px; }
-.lot-card-map .lot-card-kicker > span:last-child,
+.lot-card-map .lot-card-type,
 .lot-card-map .lot-card-facts span:last-child { display: none; }
 
 .lot-card-compact .lot-card-body { padding: 16px; }

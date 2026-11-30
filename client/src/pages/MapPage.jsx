@@ -2,10 +2,12 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MapContainer, Polygon, CircleMarker, Tooltip, useMap, ZoomControl } from 'react-leaflet'
 import { api, peso, toLL, distM, sideLengths, BARANGAYS, LAND_TYPES, MAMBURAO } from '../api'
+import PriceInput from '../PriceInput'
 import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '../mapConfig'
 import { useAuth } from '../useAuth'
 import LotPhotos from '../LotPhotos'
 import LotCard from '../LotCard'
+import VerifiedBadge from '../VerifiedBadge'
 import MapBaseLayers from '../MapBaseLayers'
 import StreetViewDialog from '../StreetViewDialog'
 import { hasStreetView } from '../streetViewConfig'
@@ -332,6 +334,7 @@ export default function MapPage() {
             </div>
           </div>
           <div id="map-filter-content" className="map-filter-content">
+            <p className="visually-hidden" id="map-price-help">Enter a price with or without commas. Commas are added automatically.</p>
             <div className="map-filter-primary">
               <div className="map-filter-search">
                 <label htmlFor="map-search">Road, landmark, or keyword</label>
@@ -342,7 +345,7 @@ export default function MapPage() {
                   <select id="map-barangay" value={f.brgy} onChange={set('brgy')}><option value="">All barangays</option>{BARANGAYS.map(item => <option key={item}>{item}</option>)}</select></div>
                 <div><label htmlFor="map-type">Land type</label>
                   <select id="map-type" value={f.type} onChange={set('type')}><option value="">All types</option>{LAND_TYPES.map(item => <option key={item}>{item}</option>)}</select></div>
-                <div><label htmlFor="map-max-price">Maximum price (₱)</label><input id="map-max-price" type="number" min="0" value={f.pmax} onChange={set('pmax')} /></div>
+                <div><label htmlFor="map-max-price">Maximum price (₱)</label><PriceInput id="map-max-price" name="pmax" value={f.pmax} onValueChange={value => updateParams({ pmax: value, lot: null })} placeholder="e.g. 1,000,000" aria-describedby="map-price-help" /></div>
                 <div><label htmlFor="map-status">Status</label>
                   <select id="map-status" value={f.status} onChange={set('status')}><option value="">All statuses</option><option>available</option><option>reserved</option><option>sold</option></select></div>
               </div>
@@ -351,7 +354,7 @@ export default function MapPage() {
               <details className="map-more-filters">
                 <summary>More filters</summary>
                 <div className="two">
-                  <div><label htmlFor="map-min-price">Minimum price (₱)</label><input id="map-min-price" type="number" min="0" value={f.pmin} onChange={set('pmin')} /></div>
+                  <div><label htmlFor="map-min-price">Minimum price (₱)</label><PriceInput id="map-min-price" name="pmin" value={f.pmin} onValueChange={value => updateParams({ pmin: value, lot: null })} placeholder="e.g. 500,000" aria-describedby="map-price-help" /></div>
                   <div><label htmlFor="map-landmark">Near landmark (1 km)</label>
                     <select id="map-landmark" value={f.lm} onChange={onLandmark}><option value="">Any</option>{landmarks.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
                   <div><label htmlFor="map-min-size">Minimum size (m²)</label><input id="map-min-size" type="number" min="0" value={f.smin} onChange={set('smin')} /></div>
@@ -478,7 +481,7 @@ export default function MapPage() {
                   <div><dt>Land type</dt><dd className="capitalize">{sel.land_type}</dd></div>
                   <div><dt>Nearest road</dt><dd>{sel.nearest_road || '-'}</dd></div>
                   <div><dt>Landmark</dt><dd>{sel.landmark || '-'}</dd></div>
-                  <div><dt>Seller</dt><dd>{sel.seller_name || '-'}</dd></div>
+                  <div><dt>Seller</dt><dd><span className="map-seller">{sel.seller_name || '-'}{sel.seller_verified && <VerifiedBadge compact />}</span></dd></div>
                   <div><dt>Contact</dt><dd>{sel.seller_phone ? <a href={'tel:' + sel.seller_phone}>{sel.seller_phone}</a> : '-'}</dd></div>
                 </dl>
                 <p className="map-boundary-sides"><span>Boundary sides</span>{sideLengths(sel.boundary).map(value => value.toFixed(1) + ' m').join(' · ')}</p>

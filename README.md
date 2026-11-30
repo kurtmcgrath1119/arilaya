@@ -42,6 +42,14 @@ npm run migrate:duplicates
 
 The migration adds `boundary_fingerprint`, calculates fingerprints for existing boundaries, preserves any pre-existing exact duplicates without indexing the later copies, and creates the unique partial index. Fresh projects created with the current `schema.sql` already include the column and index.
 
+To enable admin-controlled seller verification, run this once from the project root before deploying the updated server:
+
+```sh
+npm run migrate:verification
+```
+
+The migration adds `profiles.verified`, defaults existing sellers to unverified, and prevents authenticated users from changing that column directly. Fresh projects created with the current `schema.sql` already include it. Admins can then verify or revoke sellers from **Admin → Seller verification**.
+
 ## 2. Configure Supabase Auth
 
 Open **Authentication → URL Configuration**.

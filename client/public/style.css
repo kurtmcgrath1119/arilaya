@@ -78,6 +78,7 @@ button.del { color: var(--rd); }
 .admin-review-tools { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 12px; }
 .admin-review-tools label { margin-top: 0; }
 .admin-table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--bd); border-radius: 12px; overscroll-behavior-inline: contain; }
+.admin-table-scroll:focus-visible { outline: 3px solid var(--dark); outline-offset: 3px; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 th, td { padding: 8px; border-bottom: 1px solid var(--bd); text-align: left; vertical-align: middle; }
 th { color: var(--mu); font-size: 12px; font-weight: 600; }
@@ -90,6 +91,15 @@ tr:last-child td { border-bottom: 0; }
 .admin-no-photo { display: grid; width: 72px; height: 56px; flex: 0 0 72px; place-items: center; border-radius: 8px; background: var(--surface); color: var(--mu); font-size: 12px; text-align: center; }
 .admin-row-actions { display: flex; min-width: 256px; flex-wrap: wrap; gap: 4px; }
 .admin-row-actions button { min-height: 32px; padding: 4px 8px; font-size: 12px; }
+.admin-seller-help { margin: 0 0 12px; }
+.admin-seller-message { min-height: 20px; margin-top: 8px; font-size: 12px; }
+.admin-seller-message.ok { color: #286b38; }
+.admin-seller-message.err { color: var(--rd); }
+#seller-tbl { min-width: 720px; }
+#seller-tbl th[scope='row'] { background: transparent; font-size: 12px; font-weight: 500; }
+.admin-lot-seller { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.admin-verified { display: inline-flex; color: #216e4e; vertical-align: middle; }
+.admin-verification-state { display: inline-flex; align-items: center; gap: 6px; color: #216e4e; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; line-height: 1.4; text-transform: none; }
 .badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ''; }
 .badge.pending { background: #f3e8d2; color: #6f4a12; }
@@ -161,6 +171,11 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .admin-photo-upload { grid-template-columns: 1fr; }
   .admin-photo-upload button { width: 100%; }
   .admin-photo-grid { grid-template-columns: 1fr; }
+}
+
+@media (pointer: coarse) {
+  .admin-row-actions button,
+  #seller-tbl button { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

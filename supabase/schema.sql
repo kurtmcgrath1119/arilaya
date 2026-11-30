@@ -6,6 +6,7 @@ create table if not exists public.profiles (
   name text not null default '',
   picture text not null default '',
   role text check (role in ('buyer', 'seller', 'admin')),
+  verified boolean not null default false,
   phone text not null default '',
   street text not null default '',
   barangay text not null default '',
@@ -211,7 +212,7 @@ revoke all on public.lot_photos from anon, authenticated;
 revoke all on public.migration_user_map from anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 
-revoke update (role) on public.profiles from authenticated;
+revoke update (role, verified) on public.profiles from authenticated;
 
 create policy profiles_select_own on public.profiles
 for select to authenticated

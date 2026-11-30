@@ -309,6 +309,9 @@ button.pri:hover { border-color: #7caf35; background: #7caf35; }
 .badge.available { background: var(--lime-soft); color: var(--dark-deep); }
 .badge.reserved { background: #f6ead2; color: #76501a; }
 .badge.sold { background: #eceae4; color: #5f625d; }
+.verified-badge { display: inline-flex; align-items: center; gap: 4px; color: #216e4e; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; vertical-align: middle; }
+.verified-badge svg { flex: 0 0 auto; }
+.verified-badge.is-compact { gap: 3px; font-size: 11px; }
 table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th { padding: 8px 4px; color: var(--mu); font-size: 12px; font-weight: 600; text-align: left; }
 td { padding: 8px 4px; border-bottom: 1px solid var(--line); }
