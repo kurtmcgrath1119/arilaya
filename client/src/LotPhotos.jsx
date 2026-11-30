@@ -63,33 +63,35 @@ export default function LotPhotos({ lot, onViewMap, mapUrl, className = '' }) {
               <button type="button" className="photo-dialog-close" onClick={close} aria-label="Close photo gallery" autoFocus>×</button>
             </header>
 
-            <div className="photo-stage">
-              <button type="button" onClick={() => step(-1)} aria-label="Previous photo">‹</button>
+            <div className={`photo-stage${photos.length === 1 ? ' is-single' : ''}`}>
+              {photos.length > 1 && <button type="button" onClick={() => step(-1)} aria-label="Previous photo">‹</button>}
               <img
                 key={photos[index]}
                 src={photos[index]}
                 alt={`${lot.title}, photo ${index + 1} of ${photos.length}`}
                 width="1600"
                 height="1200"
-                fetchPriority="low"
+                fetchPriority="high"
               />
-              <button type="button" onClick={() => step(1)} aria-label="Next photo">›</button>
+              {photos.length > 1 && <button type="button" onClick={() => step(1)} aria-label="Next photo">›</button>}
             </div>
 
-            <div className="photo-thumbnails" role="group" aria-label="Choose a photo">
-              {photos.map((url, i) => (
-                <button
-                  type="button"
-                  key={url}
-                  className={i === index ? 'on' : ''}
-                  onClick={() => setIndex(i)}
-                  aria-label={`Show photo ${i + 1}`}
-                  aria-pressed={i === index}
-                >
-                  <img src={url} alt="" width="320" height="240" loading="lazy" />
-                </button>
-              ))}
-            </div>
+            {photos.length > 1 && (
+              <div className="photo-thumbnails" role="group" aria-label="Choose a photo">
+                {photos.map((url, i) => (
+                  <button
+                    type="button"
+                    key={url}
+                    className={i === index ? 'on' : ''}
+                    onClick={() => setIndex(i)}
+                    aria-label={`Show photo ${i + 1}`}
+                    aria-pressed={i === index}
+                  >
+                    <img src={url} alt="" width="320" height="240" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
 
             <footer className="photo-dialog-footer">
               <span>{index + 1} / {photos.length}</span>

@@ -4,7 +4,7 @@ import { api, BARANGAYS, peso } from '../api'
 import { useAuth } from '../useAuth'
 import Brand from '../Brand'
 import Header from '../Header'
-import LotPhotos from '../LotPhotos'
+import LotCard from '../LotCard'
 import './home.css'
 
 const ICONS = {
@@ -24,7 +24,7 @@ const ICONS = {
 
 function Icon({ name }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name]} /></svg>
   )
 }
@@ -105,9 +105,9 @@ export default function Landing() {
       <main id="main-content" tabIndex={-1}>
         <section className="hm-hero" aria-labelledby="hero-title">
           <div className="hm-hero-copy">
-            <span className="hm-kicker"><span />Land discovery, made local</span>
-            <h1 id="hero-title">Find the lot that fits <em>your future.</em></h1>
-            <p className="hm-hero-lead">Explore mapped lots in Mamburao, compare photos and prices, and connect directly with sellers—all before you visit.</p>
+            <span className="hm-kicker"><span />Mamburao land discovery</span>
+            <h1 id="hero-title">Find your place <em>in Mamburao.</em></h1>
+            <p className="hm-hero-lead">Compare boundaries, photos, and prices, then connect directly with sellers—all before you visit.</p>
             <div className="hm-actions">
               <Link className="hm-btn hm-btn-primary" to="/map">Explore lots <span aria-hidden="true">→</span></Link>
               {user
@@ -144,11 +144,6 @@ export default function Landing() {
 
           <div className="hm-hero-visual">
             <img src="/welcome.jpg" alt="A family looking toward their future in an open field at sunset" width="1600" height="1067" fetchPriority="high" />
-            <div className="hm-hero-shade" />
-            <div className="hm-location-card">
-              <span className="hm-location-icon"><Icon name="pin" /></span>
-              <div><strong>Mamburao</strong><span>Occidental Mindoro</span></div>
-            </div>
             <div className="hm-live-card">
               <span className="hm-live-dot" />
               <div><strong>{loading ? '—' : available.length}</strong><span>{available.length === 1 ? 'lot available now' : 'lots available now'}</span></div>
@@ -161,12 +156,11 @@ export default function Landing() {
           <div><Icon name="shield" /><span><strong>Admin-reviewed</strong>Listings checked before publication</span></div>
           <div><Icon name="map" /><span><strong>Mapped boundaries</strong>See the shape of each lot</span></div>
           <div><Icon name="eye" /><span><strong>Photo galleries</strong>Preview before you visit</span></div>
-          <div><Icon name="home" /><span><strong>Made for Mamburao</strong>Focused on the local community</span></div>
         </section>
 
         <section className="hm-section hm-featured" id="lots" aria-labelledby="featured-title">
           <div className="hm-section-head hm-reveal">
-            <div><span className="hm-eyebrow">Live inventory</span><h2 id="featured-title">Lots worth a closer look</h2></div>
+            <div><span className="hm-eyebrow">Current listings</span><h2 id="featured-title">Available lots in Mamburao</h2></div>
             <Link className="hm-text-link" to="/map">View all lots <span aria-hidden="true">→</span></Link>
           </div>
           <div className="hm-inventory-stats hm-reveal">
@@ -179,18 +173,7 @@ export default function Landing() {
           {loading && <div className="hm-listing-grid" aria-label="Loading featured lots"><div className="hm-lot-skeleton" /><div className="hm-lot-skeleton" /><div className="hm-lot-skeleton" /></div>}
           {!loading && !error && latest.length > 0 && (
             <div className="hm-listing-grid hm-reveal">
-              {latest.map(lot => (
-                <article className="hm-lot-card" key={lot.id}>
-                  <LotPhotos lot={lot} mapUrl={'/map?lot=' + lot.id} />
-                  <div className="hm-lot-body">
-                    <div className="hm-lot-top"><span className="badge available">Available</span><span>{lot.land_type}</span></div>
-                    <h3><Link to={'/map?lot=' + lot.id}>{lot.title}</Link></h3>
-                    <p className="hm-lot-location"><Icon name="pin" />{lot.barangay}{lot.nearest_road ? ` · ${lot.nearest_road}` : ''}</p>
-                    <div className="hm-lot-facts"><span><Icon name="ruler" />{Math.round(lot.area_sqm).toLocaleString()} m²</span><span>{lot.area_sqm ? peso(Math.round(lot.price / lot.area_sqm)) + ' / m²' : 'Price on request'}</span></div>
-                    <div className="hm-lot-footer"><strong>{peso(lot.price)}</strong><Link to={'/map?lot=' + lot.id}>View details <span aria-hidden="true">→</span></Link></div>
-                  </div>
-                </article>
-              ))}
+              {latest.map(lot => <LotCard key={lot.id} lot={lot} mapUrl={'/map?lot=' + lot.id} />)}
             </div>
           )}
           {!loading && !error && latest.length === 0 && (
@@ -227,8 +210,8 @@ export default function Landing() {
             <button type="button" className={role === 'seller' ? 'on' : ''} aria-pressed={role === 'seller'} onClick={() => setRole('seller')}>I’m a seller</button>
           </div>
           <div className="hm-feature-grid" key={role}>
-            {points.map((point, index) => (
-              <article className="hm-feature-card" key={point.t} style={{ '--delay': `${index * 55}ms` }}>
+            {points.map(point => (
+              <article className="hm-feature-card" key={point.t}>
                 <span className="hm-feature-icon"><Icon name={point.i} /></span>
                 <h3>{point.t}</h3><p>{point.d}</p>
               </article>

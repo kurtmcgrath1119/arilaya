@@ -81,6 +81,15 @@
   <dialog id="photo-dialog" class="admin-photo-dialog" aria-labelledby="photo-dialog-title">
     <div class="admin-photo-shell">
       <header><div><span class="admin-eyebrow">Listing photos</span><h2 id="photo-dialog-title">Lot photos</h2></div><button type="button" id="photo-dialog-close" aria-label="Close photo gallery">×</button></header>
+      <form id="photo-upload-form" class="admin-photo-upload" method="post">
+        <div>
+          <label for="photo-dialog-files">Add photos</label>
+          <p id="photo-upload-help" class="mu">JPG, PNG, or WebP. Up to 6 photos per lot, 8 MB each.</p>
+          <input id="photo-dialog-files" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="photo-upload-help">
+        </div>
+        <button id="photo-dialog-upload" class="pri" type="submit">Upload photos</button>
+        <div id="photo-dialog-status" class="admin-photo-status" role="status" aria-live="polite"></div>
+      </form>
       <div id="photo-dialog-grid" class="admin-photo-grid"></div>
     </div>
   </dialog>

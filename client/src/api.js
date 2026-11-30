@@ -12,7 +12,12 @@ export async function api(url, opts) {
   } : { headers }
   const r = await fetch(url, init)
   const d = await r.json().catch(() => ({}))
-  if (!r.ok) throw new Error(d.error || 'Request failed')
+  if (!r.ok) {
+    const error = new Error(d.error || 'Request failed')
+    error.status = r.status
+    error.payload = d
+    throw error
+  }
   return d
 }
 

@@ -1,7 +1,7 @@
 import { api } from './api'
 import { getSupabase } from './supabase'
 
-let map, poly, pts = [], vtx = [], lots = [], editing = null, others, started = false;
+let map, poly, pts = [], vtx = [], lots = [], editing = null, photoLotId = null, others, started = false;
 let reviewFilter = 'pending', reviewQuery = '';
 const FIELDS = ['title', 'barangay', 'land_type', 'price', 'status', 'address', 'nearest_road', 'landmark',
   'seller_name', 'seller_phone', 'description'];
@@ -100,6 +100,11 @@ async function start() {
   $('review-filter').onchange = event => { reviewFilter = event.target.value; renderLots(); };
   $('photo-dialog-close').onclick = () => $('photo-dialog').close();
   $('photo-dialog').addEventListener('click', event => { if (event.target === $('photo-dialog')) $('photo-dialog').close(); });
+  $('photo-upload-form').addEventListener('submit', event => {
+    event.preventDefault();
+    uploadSelectedPhotos();
+  });
+  $('photo-dialog-grid').addEventListener('click', onPhotoGrid);
   resetForm();
   await loadLots();
   loadFeedback();
@@ -173,7 +178,7 @@ function renderLots() {
       <td><div class="admin-lot">${photo ? `<img src="${esc(photo)}" alt="" width="72" height="54" loading="lazy">` : '<span class="admin-no-photo">No photo</span>'}<div><strong>${esc(lot.title)}</strong><br><span class="mu">${esc(lot.barangay)} · ${peso(lot.price)} · ${lot.status}</span></div></div></td>
       <td><span class="badge ${approval}">${esc(approval)}</span></td>
       <td><span class="mu">${esc(updated || '-')}</span></td>
-      <td><div class="admin-row-actions">${approval !== 'approved' ? `<button data-act="approve" data-id="${lot.id}">Approve</button>` : ''}${approval === 'pending' ? `<button data-act="reject" data-id="${lot.id}">Reject</button>` : ''}<button data-act="photos" data-id="${lot.id}" ${photoCount ? '' : 'disabled'}>Photos (${photoCount})</button><button data-act="edit" data-id="${lot.id}">Edit</button><button class="del" data-act="del" data-id="${lot.id}">Delete</button></div></td>
+      <td><div class="admin-row-actions">${approval !== 'approved' ? `<button data-act="approve" data-id="${lot.id}">Approve</button>` : ''}${approval === 'pending' ? `<button data-act="reject" data-id="${lot.id}">Reject</button>` : ''}<button data-act="photos" data-id="${lot.id}">Photos (${photoCount})</button><button data-act="edit" data-id="${lot.id}">Edit</button><button class="del" data-act="del" data-id="${lot.id}">Delete</button></div></td>
     </tr>`;
   }).join('');
 }
@@ -202,10 +207,75 @@ function onTable(event) {
 
 function openPhotos(id) {
   const lot = lots.find(item => item.id === id);
-  if (!lot?.photos?.length) return;
+  if (!lot) return;
+  photoLotId = id;
   $('photo-dialog-title').textContent = lot.title;
-  $('photo-dialog-grid').innerHTML = lot.photos.map((photo, index) => `<a href="${esc(photo.url)}" target="_blank" rel="noopener"><img src="${esc(photo.url)}" alt="${esc(lot.title)}, photo ${index + 1}" loading="lazy"></a>`).join('');
+  $('photo-dialog-files').value = '';
+  setPhotoStatus('');
+  renderPhotoGrid(lot);
   $('photo-dialog').showModal();
+}
+
+function renderPhotoGrid(lot) {
+  const photos = lot?.photos || [];
+  $('photo-dialog-grid').innerHTML = photos.length
+    ? photos.map((photo, index) => `<figure>
+        <a href="${esc(photo.url)}" target="_blank" rel="noopener"><img src="${esc(photo.url)}" alt="${esc(lot.title)}, photo ${index + 1}" loading="lazy"></a>
+        <button type="button" data-remove-photo="${photo.id}" aria-label="Remove photo ${index + 1}">Remove</button>
+      </figure>`).join('')
+    : '<p class="admin-photo-empty">No photos yet. Choose images above and upload them to this listing.</p>';
+}
+
+function setPhotoStatus(text, ok = true) {
+  const status = $('photo-dialog-status');
+  status.textContent = text;
+  status.className = `admin-photo-status ${ok ? 'ok' : 'err'}`;
+  status.setAttribute('role', ok ? 'status' : 'alert');
+}
+
+async function uploadSelectedPhotos() {
+  if (!photoLotId) return;
+  const input = $('photo-dialog-files');
+  const files = [...input.files];
+  if (!files.length) {
+    setPhotoStatus('Choose at least one photo to upload.', false);
+    return;
+  }
+  const body = new FormData();
+  files.forEach(file => body.append('photos', file));
+  const button = $('photo-dialog-upload');
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Uploading…';
+  setPhotoStatus('Processing and uploading photos…');
+  try {
+    await api(`/api/admin/lots/${photoLotId}/photos`, { method: 'POST', body });
+    input.value = '';
+    await loadLots();
+    renderPhotoGrid(lots.find(item => item.id === photoLotId));
+    setPhotoStatus('Photos uploaded.');
+  } catch (err) {
+    setPhotoStatus(err.message, false);
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+async function onPhotoGrid(event) {
+  const button = event.target.closest('button[data-remove-photo]');
+  if (!button || !photoLotId || !confirm('Remove this photo from the listing?')) return;
+  const photoId = Number(button.dataset.removePhoto);
+  button.disabled = true;
+  try {
+    await api(`/api/admin/lots/${photoLotId}/photos/${photoId}`, { method: 'DELETE' });
+    await loadLots();
+    renderPhotoGrid(lots.find(item => item.id === photoLotId));
+    setPhotoStatus('Photo removed.');
+  } catch (err) {
+    setPhotoStatus(err.message, false);
+    button.disabled = false;
+  }
 }
 
 function edit(id) {
@@ -216,7 +286,7 @@ function edit(id) {
   FIELDS.forEach(field => { $('a-' + field).value = lot[field] ?? ''; });
   pts = lot.boundary.map(point => ({ lat: point.lat, lng: point.lng }));
   redraw();
-  map.fitBounds(poly.getBounds(), { maxZoom: 19, padding: [40, 40] });
+  map.fitBounds(poly.getBounds(), { maxZoom: 18, padding: [40, 40] });
   $('msg').innerHTML = '';
   document.querySelector('.admin-form-section')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 }

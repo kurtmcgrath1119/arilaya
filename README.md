@@ -32,6 +32,16 @@ The schema creates:
 
 Do not run `npm run seed` before importing real data.
 
+### Upgrade an existing Supabase project
+
+If the `lots` table already exists, stop the app and run this once from the project root:
+
+```sh
+npm run migrate:duplicates
+```
+
+The migration adds `boundary_fingerprint`, calculates fingerprints for existing boundaries, preserves any pre-existing exact duplicates without indexing the later copies, and creates the unique partial index. Fresh projects created with the current `schema.sql` already include the column and index.
+
 ## 2. Configure Supabase Auth
 
 Open **Authentication → URL Configuration**.
@@ -95,6 +105,24 @@ Use the **Session pooler** connection string on port `5432` for the long-running
 
 Never put `SUPABASE_SECRET_KEY` or `DATABASE_URL` in a `VITE_` variable, browser code, Docker build arguments, or chat. Only `SUPABASE_URL` and the publishable/anon key are exposed through `/api/auth/config`.
 
+### Optional Street View
+
+Street View is disabled unless `VITE_GOOGLE_MAPS_API_KEY` is set when the client is built. This is a browser-visible key, not a server secret: restrict it to **Maps JavaScript API** and the exact domains used by the app.
+
+1. Enable billing and **Maps JavaScript API** in Google Cloud.
+2. Create an API key under **APIs & Services → Credentials**.
+3. Restrict the key to Maps JavaScript API and the app's development and production domains.
+4. Add the key to `client/.env.local` for local Vite development, or to the root `.env` for Docker Compose:
+
+   ```env
+   VITE_GOOGLE_MAPS_API_KEY=your_restricted_maps_browser_key
+   ```
+
+5. Restart Vite after changing it. For Docker, rebuild rather than only restarting the container because Vite embeds the value at build time.
+6. For Render, add the same variable under the service environment before building the image. The Dockerfile passes it into the client build stage.
+
+When the key is absent, AriLaya does not render a Street View button or load Google Maps. When the key is present, the lot panel loads Google Maps only after Street View is opened and checks for nearby coverage. A lot without coverage receives an explicit message instead of a broken viewer.
+
 ## 4. Install and take a fresh migration backup
 
 ```sh
@@ -155,13 +183,19 @@ cd client && npm run dev
 
 Open `http://localhost:5173`. The admin page remains at `http://localhost:5173/admin.html`.
 
-Optional sample data is available only for an empty database:
+Optional sample data is available for an empty database:
 
 ```sh
 npm run seed
 ```
 
-Do not seed a database that already contains imported or real records.
+To top up the database to eight total lots using only missing preview listings:
+
+```sh
+npm run seed:add
+```
+
+The command leaves existing records unchanged and adds nothing when eight or more lots already exist. Preview lots have mapped boundaries and no photos. Do not use sample data as real property listings.
 
 ## 7. Deploy on Render
 
@@ -176,6 +210,7 @@ Set these environment variables in **Render → Settings → Environment**:
 | `SUPABASE_SECRET_KEY` | Secret/service-role key |
 | `DATABASE_URL` | Supabase Session pooler URI |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID used by Supabase |
+| `VITE_GOOGLE_MAPS_API_KEY` | Optional restricted Maps JavaScript API browser key for Street View; required at image build time |
 
 Remove the old `DB_PATH`, `UPLOAD_DIR`, `SESSION_SECRET`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` variables.
 
@@ -212,7 +247,7 @@ Or run the image directly:
 docker run -p 3000:3000 --env-file .env kurtmcgrath024/arilaya:latest
 ```
 
-The image contains no SQLite database, uploads, secrets, or persistent `/data` volume.
+The image contains no SQLite database, uploads, secrets, or persistent `/data` volume. `VITE_GOOGLE_MAPS_API_KEY` is the only client build-time variable; pass it with `docker build --build-arg VITE_GOOGLE_MAPS_API_KEY=...` or Compose's `build.args`, then keep server secrets runtime-only with `--env-file .env`.
 
 ## Security and operations
 

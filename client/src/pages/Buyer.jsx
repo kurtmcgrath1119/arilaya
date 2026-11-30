@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { api, peso } from '../api'
 import { useAuth } from '../useAuth'
-import LotPhotos from '../LotPhotos'
+import LotCard from '../LotCard'
 import Header from '../Header'
 import './seller.css'
 
@@ -134,18 +134,18 @@ export default function Buyer() {
       <main className="sd" id="main-content" tabIndex={-1}>
         <section className="sd-hero">
           <div>
-            <span className="sd-eyebrow">Buyer dashboard</span>
-            <h1>Welcome, {user.name.split(' ')[0]}</h1>
+            <span className="sd-eyebrow">Mamburao, Occidental Mindoro</span>
+            <h1>{tab === 'saved' ? 'Your saved lots' : tab === 'profile' ? 'Your profile' : 'Buyer dashboard'}</h1>
             <p>Browse available lots in Mamburao, save the ones you like, and contact sellers when you’re ready.</p>
           </div>
           <Link className="sd-cta" to="/map">Browse the map</Link>
         </section>
 
         <div className="sd-stats">
-          <div className="sd-stat" style={{ '--c': '#1b3a2f' }}><b>{saved.length}</b><span>Saved lots</span></div>
-          <div className="sd-stat" style={{ '--c': '#8dc63f' }}><b>{savedAvailable}</b><span>Saved and still available</span></div>
-          <div className="sd-stat" style={{ '--c': '#ba7517' }}><b>{available.length}</b><span>Lots available now</span></div>
-          <div className="sd-stat" style={{ '--c': '#888780' }}><b>{barangays}</b><span>Barangays with lots</span></div>
+          <div className="sd-stat"><b>{saved.length}</b><span>Saved lots</span></div>
+          <div className="sd-stat"><b>{savedAvailable}</b><span>Saved and still available</span></div>
+          <div className="sd-stat"><b>{available.length}</b><span>Lots available now</span></div>
+          <div className="sd-stat"><b>{barangays}</b><span>Barangays with lots</span></div>
         </div>
 
         <div className="sd-tabs" role="group" aria-label="Buyer dashboard sections">
@@ -179,15 +179,7 @@ export default function Buyer() {
               <h2>Latest available lots</h2>
               {latest.length === 0 && <div className="sd-empty">No available lots yet. Check back soon.</div>}
               <div className="bd-latest">
-                {latest.map(lot => (
-                  <article className="bd-lot" key={lot.id}>
-                    <LotPhotos lot={lot} mapUrl={'/map?lot=' + lot.id} />
-                    <h3>{lot.title}</h3>
-                    <span className="mu">{lot.barangay} · {Math.round(lot.area_sqm)} m² · {lot.land_type}</span>
-                    <b>{peso(lot.price)}</b>
-                    <div className="row"><Link className="bd-link lime" to={'/map?lot=' + lot.id}>View on map</Link></div>
-                  </article>
-                ))}
+                {latest.map(lot => <LotCard key={lot.id} lot={lot} mapUrl={'/map?lot=' + lot.id} />)}
               </div>
             </div>
           </>
@@ -197,24 +189,20 @@ export default function Buyer() {
           <div className="sd-card">
             <div className="sd-section-head"><div><h2>Saved lots</h2><p className="mu">Select up to three lots to compare.</p></div>{compareIds.length > 0 && <button type="button" onClick={() => setCompareIds([])}>Clear comparison</button>}</div>
             {saved.length === 0 && (
-              <div className="sd-empty">You haven’t saved any lots yet. Open a lot on the map and tap Save.<div className="row" style={{ justifyContent: 'center' }}><Link className="bd-link lime" to="/map">Browse the map</Link></div></div>
+              <div className="sd-empty">You haven’t saved any lots yet. Open a lot on the map and tap Save.<div className="row"><Link className="bd-link lime" to="/map">Browse the map</Link></div></div>
             )}
             {saved.map(lot => (
-              <article className="sd-lot" key={lot.id}>
-                <LotPhotos lot={lot} mapUrl={'/map?lot=' + lot.id} className="lot-photo-compact" />
-                <div className="sd-lot-copy">
-                  <h3>{lot.title}</h3>
-                  <span className="mu">{lot.barangay} · {Math.round(lot.area_sqm)} m² · {peso(lot.price)} · {lot.land_type}</span><br />
-                  <span className={'badge ' + lot.status}>{lot.status}</span>{' '}
-                  <span className="mu">{lot.seller_phone ? <>Seller: {lot.seller_name || 'seller'} · <a href={'tel:' + lot.seller_phone}>{lot.seller_phone}</a></> : 'No contact number listed'}</span>
-                  {lot.status !== 'available' && <div className="mu">This lot is {lot.status} and may no longer be open to buyers.</div>}
-                </div>
-                <div className="sd-lot-actions">
+              <LotCard
+                key={lot.id}
+                lot={lot}
+                variant="compact"
+                mapUrl={'/map?lot=' + lot.id}
+                meta={<span className="mu">{lot.seller_phone ? <>Seller: {lot.seller_name || 'seller'} · <a href={'tel:' + lot.seller_phone}>{lot.seller_phone}</a></> : 'No contact number listed'}{lot.status !== 'available' && <span className="sd-lot-note">This lot is {lot.status} and may no longer be open to buyers.</span>}</span>}
+                actions={<>
                   <button type="button" className={compareIds.includes(lot.id) ? 'compare-on' : ''} aria-pressed={compareIds.includes(lot.id)} onClick={() => toggleCompare(lot)}>{compareIds.includes(lot.id) ? '✓ Comparing' : 'Compare'}</button>
-                  <Link className="bd-link" to={'/map?lot=' + lot.id}>View on map</Link>
-                  <button className="del" onClick={() => remove(lot)}>Remove</button>
-                </div>
-              </article>
+                  <button type="button" className="del" onClick={() => remove(lot)}>Remove</button>
+                </>}
+              />
             ))}
 
             {compared.length > 0 && (

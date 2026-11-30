@@ -1,6 +1,9 @@
 services:
   arilaya:
-    build: .
+    build:
+      context: .
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
     image: arilaya
     ports:
       - "3000:3000"

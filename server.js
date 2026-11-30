@@ -5,6 +5,10 @@ const path = require('path');
 const multer = require('multer');
 const sharp = require('sharp');
 const db = require('./db');
+const {
+  normalizeBoundary, boundaryFingerprint, polygonCenter, polygonArea,
+  isSimplePolygon, bounds, gridKeys, findDuplicates
+} = require('./lot-duplicates');
 
 const app = express();
 const BUCKET = 'lot-photos';
@@ -24,7 +28,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 const STATUS = ['available', 'reserved', 'sold'];
 const TYPES = ['residential', 'agricultural', 'commercial', 'industrial'];
 const FIELDS = ['title', 'barangay', 'address', 'nearest_road', 'landmark', 'price', 'area_sqm',
-  'land_type', 'status', 'seller_name', 'seller_phone', 'description', 'boundary', 'center_lat', 'center_lng'];
+  'land_type', 'status', 'seller_name', 'seller_phone', 'description', 'boundary', 'boundary_fingerprint', 'center_lat', 'center_lng'];
 
 function clean(b) {
   const t = x => String(x ?? '').trim();
@@ -37,18 +41,75 @@ function clean(b) {
     center_lat: Number(b.center_lat), center_lng: Number(b.center_lng)
   };
   if (!o.title || !o.barangay) return { error: 'Title and barangay are required.' };
-  if (!(o.price >= 0) || !(o.area_sqm > 0)) return { error: 'Price and area must be valid numbers.' };
+  if (!(o.price >= 0)) return { error: 'Price must be a valid number.' };
   if (!TYPES.includes(o.land_type) || !STATUS.includes(o.status)) return { error: 'Invalid land type or status.' };
   let boundary = b.boundary;
   if (typeof boundary === 'string') {
     try { boundary = JSON.parse(boundary); } catch { boundary = []; }
   }
-  const points = Array.isArray(boundary) ? boundary : [];
-  if (points.length < 3 || points.some(point => !point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng)))
-    return { error: 'Mark at least 3 boundary points on the map.' };
-  if (!Number.isFinite(o.center_lat) || !Number.isFinite(o.center_lng)) return { error: 'Invalid map location.' };
-  o.boundary = JSON.stringify(points.map(point => ({ lat: Number(point.lat), lng: Number(point.lng) })));
+  const points = normalizeBoundary(boundary);
+  if (!points) return { error: 'Mark at least 3 valid boundary points on the map.' };
+  if (!isSimplePolygon(points)) return { error: 'The lot boundary cannot cross itself. Adjust the corners and try again.' };
+  const area = polygonArea(points);
+  if (!(area > 0)) return { error: 'The marked lot area is too small. Adjust the boundary and try again.' };
+  const center = polygonCenter(points);
+  o.area_sqm = Math.round(area * 10) / 10;
+  o.center_lat = center.lat;
+  o.center_lng = center.lng;
+  o.boundary = JSON.stringify(points);
+  o.boundary_fingerprint = boundaryFingerprint(points);
   return { o };
+}
+
+class DuplicateLotError extends Error {
+  constructor(duplicates, requiresConfirmation) {
+    super(requiresConfirmation
+      ? 'A nearby listing overlaps this lot. Review the possible matches and confirm they are different properties.'
+      : 'This lot appears to already be listed. Check the matching listing before submitting.');
+    this.duplicates = duplicates;
+    this.requiresConfirmation = requiresConfirmation;
+  }
+}
+
+async function findLotDuplicates(client, lot, userId, excludeLotId = null) {
+  const points = normalizeBoundary(lot.boundary);
+  const box = bounds(points);
+  const margin = 0.02;
+  const result = await client.query(
+    `SELECT id, title, barangay, address, status, approval, owner_id, boundary
+     FROM lots
+     WHERE approval <> 'rejected'
+       AND ($1::integer IS NULL OR id <> $1)
+       AND center_lat BETWEEN $2 AND $3
+       AND center_lng BETWEEN $4 AND $5`,
+    [excludeLotId, box.minLat - margin, box.maxLat + margin, box.minLng - margin, box.maxLng + margin]
+  );
+  return findDuplicates(lot.boundary, result.rows, userId, excludeLotId);
+}
+
+function assertDuplicateAllowed(duplicates, override = false) {
+  const high = duplicates.filter(match => match.confidence === 'high');
+  if (high.length) throw new DuplicateLotError(high, false);
+  const possible = duplicates.filter(match => match.confidence === 'possible');
+  if (possible.length && !override) throw new DuplicateLotError(possible, true);
+}
+
+function sendDuplicateError(res, error) {
+  return res.status(409).json({
+    error: error.message,
+    duplicates: error.duplicates,
+    requiresConfirmation: Boolean(error.requiresConfirmation)
+  });
+}
+
+async function lockLotBoundary(client, lot) {
+  for (const key of gridKeys(lot.boundary)) {
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`arilaya:lot:${key}`]);
+  }
+}
+
+function duplicateOverride(req) {
+  return req.body?.duplicate_override === true || req.body?.duplicate_override === 'true';
 }
 
 async function optionalAuth(req, res, next) {
@@ -242,11 +303,17 @@ app.post('/api/lots', optionalAuth, admin, async (req, res) => {
   const { o, error } = clean(req.body || {});
   if (error) return res.status(400).json({ error });
   const values = FIELDS.map(field => o[field]);
-  const result = await db.query(
-    `INSERT INTO lots (${FIELDS.join(',')}) VALUES (${FIELDS.map((field, index) => `$${index + 1}`).join(',')}) RETURNING id`,
-    values
-  );
-  res.json({ id: result.rows[0].id });
+  try {
+    const result = await db.query(
+      `INSERT INTO lots (${FIELDS.join(',')}) VALUES (${FIELDS.map((field, index) => `$${index + 1}`).join(',')}) RETURNING id`,
+      values
+    );
+    res.json({ id: result.rows[0].id });
+  } catch (error) {
+    if (error.code === '23505' && error.constraint === 'lots_boundary_fingerprint_unique')
+      return res.status(409).json({ error: 'This exact lot boundary is already listed.' });
+    throw error;
+  }
 });
 
 app.put('/api/lots/:id', optionalAuth, admin, async (req, res) => {
@@ -287,6 +354,52 @@ app.patch('/api/admin/lots/:id/approval', optionalAuth, admin, async (req, res) 
   result.rowCount ? res.json({ ok: true }) : res.status(404).json({ error: 'Lot not found.' });
 });
 
+app.post('/api/admin/lots/:id/photos', optionalAuth, admin, uploadPhotos, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Invalid lot.' });
+  const files = req.files || [];
+  if (!files.length) return res.status(400).json({ error: 'Choose at least one photo.' });
+  const lot = await db.one('SELECT id FROM lots WHERE id = $1', [id]);
+  if (!lot) return res.status(404).json({ error: 'Lot not found.' });
+  const photoState = await db.one(`SELECT COUNT(*)::int AS count,
+    COALESCE(MAX(sort_order), -1) + 1 AS next_order FROM lot_photos WHERE lot_id = $1`, [id]);
+  if (photoState.count + files.length > MAX_PHOTOS)
+    return res.status(400).json({ error: 'A listing can have up to 6 photos.' });
+
+  let paths;
+  try {
+    paths = await processPhotoFiles(files);
+  } catch (error) {
+    console.error('Admin photo processing failed:', error.message);
+    return res.status(400).json({ error: 'Photos could not be processed. Use valid JPG, PNG, or WebP images.' });
+  }
+  try {
+    await db.transaction(client => insertPhotoRows(client, id, paths, photoState.next_order));
+    res.json({ ok: true });
+  } catch (error) {
+    await removeStorageObjects(paths);
+    console.error('Admin photo upload failed:', error.message);
+    res.status(500).json({ error: 'Could not save the photos. Please try again.' });
+  }
+});
+
+app.delete('/api/admin/lots/:id/photos/:photoId', optionalAuth, admin, async (req, res) => {
+  const lotId = Number(req.params.id);
+  const photoId = Number(req.params.photoId);
+  if (!Number.isInteger(lotId) || !Number.isInteger(photoId) || lotId <= 0 || photoId <= 0)
+    return res.status(400).json({ error: 'Invalid photo.' });
+  const deleted = await db.transaction(async client => {
+    const result = await client.query(
+      'DELETE FROM lot_photos WHERE id = $1 AND lot_id = $2 RETURNING filename',
+      [photoId, lotId]
+    );
+    return result.rows[0] || null;
+  });
+  if (!deleted) return res.status(404).json({ error: 'Photo not found.' });
+  await removeStorageObjects([deleted.filename]);
+  res.json({ ok: true });
+});
+
 app.get('/api/seller/profile', optionalAuth, requireRole('seller'), async (req, res) => {
   const profile = await db.one(
     'SELECT name, email, phone, street, barangay, city, province, created_at FROM profiles WHERE id = $1',
@@ -308,9 +421,23 @@ app.get('/api/seller/lots', optionalAuth, requireRole('seller'), async (req, res
   res.json(await withPhotos(result.rows));
 });
 
+app.post('/api/seller/lots/check-duplicate', optionalAuth, requireRole('seller'), async (req, res) => {
+  const { o, error } = clean(req.body || {});
+  if (error) return res.status(400).json({ error });
+  const excludeLotId = Number(req.body?.lot_id) || null;
+  const duplicates = await findLotDuplicates(db, o, req.profile.id, excludeLotId);
+  res.json({ duplicates });
+});
+
 app.post('/api/seller/lots', optionalAuth, requireRole('seller'), uploadPhotos, async (req, res) => {
   const { o, error } = clean(req.body || {});
   if (error) return res.status(400).json({ error });
+  try {
+    assertDuplicateAllowed(await findLotDuplicates(db, o, req.profile.id), duplicateOverride(req));
+  } catch (error) {
+    if (error instanceof DuplicateLotError) return sendDuplicateError(res, error);
+    throw error;
+  }
   const files = req.files || [];
   let paths;
   try {
@@ -321,6 +448,8 @@ app.post('/api/seller/lots', optionalAuth, requireRole('seller'), uploadPhotos, 
   }
   try {
     const id = await db.transaction(async client => {
+      await lockLotBoundary(client, o);
+      assertDuplicateAllowed(await findLotDuplicates(client, o, req.profile.id), duplicateOverride(req));
       const me = await client.query('SELECT name, phone FROM profiles WHERE id = $1', [req.profile.id]);
       o.seller_name = me.rows[0].name;
       o.seller_phone = me.rows[0].phone || '';
@@ -337,6 +466,9 @@ app.post('/api/seller/lots', optionalAuth, requireRole('seller'), uploadPhotos, 
     res.json({ id });
   } catch (error) {
     await removeStorageObjects(paths);
+    if (error instanceof DuplicateLotError) return sendDuplicateError(res, error);
+    if (error.code === '23505' && error.constraint === 'lots_boundary_fingerprint_unique')
+      return res.status(409).json({ error: 'This exact lot boundary is already listed.' });
     console.error('Listing creation failed:', error.message);
     res.status(500).json({ error: 'Could not save the listing. Please try again.' });
   }
@@ -348,6 +480,12 @@ app.put('/api/seller/lots/:id', optionalAuth, requireRole('seller'), uploadPhoto
   if (!owned) return res.status(404).json({ error: 'Lot not found.' });
   const { o, error } = clean(req.body || {});
   if (error) return res.status(400).json({ error });
+  try {
+    assertDuplicateAllowed(await findLotDuplicates(db, o, req.profile.id, id), duplicateOverride(req));
+  } catch (error) {
+    if (error instanceof DuplicateLotError) return sendDuplicateError(res, error);
+    throw error;
+  }
   const existing = await db.query('SELECT id, filename FROM lot_photos WHERE lot_id = $1 ORDER BY sort_order, id', [id]);
   const removedIds = parseRemovedPhotos(req.body?.removePhotos);
   const removed = existing.rows.filter(photo => removedIds.includes(photo.id));
@@ -365,6 +503,8 @@ app.put('/api/seller/lots/:id', optionalAuth, requireRole('seller'), uploadPhoto
   }
   try {
     const updated = await db.transaction(async client => {
+      await lockLotBoundary(client, o);
+      assertDuplicateAllowed(await findLotDuplicates(client, o, req.profile.id, id), duplicateOverride(req));
       const me = await client.query('SELECT name, phone FROM profiles WHERE id = $1', [req.profile.id]);
       o.seller_name = me.rows[0].name;
       o.seller_phone = me.rows[0].phone || '';
@@ -393,6 +533,9 @@ app.put('/api/seller/lots/:id', optionalAuth, requireRole('seller'), uploadPhoto
     res.json({ ok: true });
   } catch (error) {
     await removeStorageObjects(paths);
+    if (error instanceof DuplicateLotError) return sendDuplicateError(res, error);
+    if (error.code === '23505' && error.constraint === 'lots_boundary_fingerprint_unique')
+      return res.status(409).json({ error: 'This exact lot boundary is already listed.' });
     console.error('Listing update failed:', error.message);
     res.status(500).json({ error: 'Could not update the listing. Please try again.' });
   }

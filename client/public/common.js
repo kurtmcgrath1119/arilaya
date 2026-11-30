@@ -19,14 +19,14 @@ function fillSelect(el, items, first) {
     items.map(i => `<option value="${esc(i)}">${esc(i)}</option>`).join('');
 }
 
-// ---------- Map setup (Leaflet + OpenStreetMap / Esri satellite) ----------
+// ---------- Map setup (Leaflet + Esri satellite / optional OpenStreetMap) ----------
 function makeMap(elId, zoom) {
-  const map = L.map(elId).setView(MAMBURAO, zoom);
+  const map = L.map(elId, { minZoom: 3, maxZoom: 18 }).setView(MAMBURAO, zoom);
   const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' });
+    { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' });
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    { maxZoom: 19, attribution: 'Tiles &copy; Esri' });
-  street.addTo(map);
+    { maxZoom: 18, maxNativeZoom: 18, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community' });
+  sat.addTo(map);
   L.control.layers({ Street: street, Satellite: sat }).addTo(map);
   return map;
 }

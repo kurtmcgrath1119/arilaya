@@ -10,47 +10,39 @@ export default function Header({ subtitle }) {
   const menuId = useId()
   const menuRef = useRef(null)
   const menuButtonRef = useRef(null)
-  const [supportsPopover] = useState(() => typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const closeMenu = () => {
-    const menu = menuRef.current
-    if (supportsPopover) {
-      if (menu?.matches(':popover-open')) menu.hidePopover()
-    } else {
-      setMenuOpen(false)
-    }
-  }
+  const closeMenu = () => setMenuOpen(false)
 
-  const toggleMenu = () => {
-    const menu = menuRef.current
-    if (!supportsPopover || !menu) return setMenuOpen(current => !current)
-    if (menu.matches(':popover-open')) menu.hidePopover()
-    else menu.showPopover()
-  }
+  const toggleMenu = () => setMenuOpen(current => !current)
 
   useEffect(() => {
-    if (supportsPopover || !menuOpen) return
+    if (!menuOpen) return
     const onKeyDown = event => {
       if (event.key !== 'Escape') return
       setMenuOpen(false)
       menuButtonRef.current?.focus()
     }
+    const onPointerDown = event => {
+      if (menuRef.current?.contains(event.target) || menuButtonRef.current?.contains(event.target)) return
+      setMenuOpen(false)
+    }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [menuOpen, supportsPopover])
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [menuOpen])
 
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 901px)')
     const closeOnDesktop = () => {
-      if (!desktop.matches) return
-      const menu = menuRef.current
-      if (supportsPopover && menu?.matches(':popover-open')) menu.hidePopover()
-      else if (!supportsPopover) setMenuOpen(false)
+      if (desktop.matches) setMenuOpen(false)
     }
     desktop.addEventListener('change', closeOnDesktop)
     return () => desktop.removeEventListener('change', closeOnDesktop)
-  }, [supportsPopover])
+  }, [])
 
   const signOut = async () => {
     closeMenu()
@@ -78,8 +70,7 @@ export default function Header({ subtitle }) {
           className="hd-menu-toggle"
           aria-controls={menuId}
           aria-expanded={menuOpen}
-          {...(supportsPopover ? { popoverTarget: menuId, popoverTargetAction: 'toggle' } : {})}
-          onClick={supportsPopover ? undefined : toggleMenu}
+          onClick={toggleMenu}
         >
           <span className="menu-icon" aria-hidden="true"><i /><i /><i /></span>
           <span>Menu</span>
@@ -88,9 +79,7 @@ export default function Header({ subtitle }) {
           ref={menuRef}
           id={menuId}
           className="hd-links"
-          {...(supportsPopover ? { popover: 'auto' } : {})}
-          hidden={!supportsPopover && !menuOpen}
-          onToggle={event => setMenuOpen(event.newState === 'open')}
+          data-open={menuOpen}
         >
           {links.map(link => (
             <Link

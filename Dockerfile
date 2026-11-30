@@ -1,5 +1,7 @@
 # 1. build the React front end
 FROM node:22-bookworm-slim AS client
+ARG VITE_GOOGLE_MAPS_API_KEY
+ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
 WORKDIR /client
 COPY client/package*.json ./
 RUN npm ci
@@ -18,7 +20,7 @@ ENV NODE_ENV=production PORT=3000 \
     GOOGLE_CLIENT_ID=370041677958-7utg9bm6s09ot545rneb3gc7rp67accp.apps.googleusercontent.com
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
-COPY package*.json server.js db.js ./
+COPY package*.json server.js db.js lot-duplicates.js ./
 COPY public ./public
 COPY --from=client /client/dist ./client/dist
 RUN chown -R node:node /app

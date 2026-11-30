@@ -187,7 +187,7 @@ export default function Login() {
       <section className="au-form" aria-labelledby="auth-title">
         <div className={'au-box' + (reg ? ' wide' : '')}>
           <div key={mode} className="au-swap">
-            <span className="au-eyebrow">{reg ? 'Join AriLaya' : forgot ? 'Account recovery' : 'Welcome back'}</span>
+            <span className="au-eyebrow">{reg ? 'New account' : forgot ? 'Account recovery' : 'AriLaya account'}</span>
             <h1 id="auth-title" className="au-title">{reg ? 'Create your account' : forgot ? 'Reset your password' : 'Log in to AriLaya'}</h1>
 
             {!forgot && (
@@ -286,8 +286,8 @@ export default function Login() {
           <Brand inverted />
           <div key={mode} className="au-side-swap">
             <span className="au-side-eyebrow">Mamburao, Occidental Mindoro</span>
-            <h2>{reg ? 'Your next move starts here.' : forgot ? 'Let’s get you back in.' : 'Good to see you again.'}</h2>
-            <p>{reg ? 'Create one account to discover land, save your favorite lots, or publish a listing.' : forgot ? 'We’ll email you a secure link to choose a new password.' : 'Pick up where you left off and continue exploring or managing your lots.'}</p>
+            <h2>{reg ? 'Discover and list land in Mamburao.' : forgot ? 'Reset your AriLaya password.' : 'Access your saved lots and listings.'}</h2>
+            <p>{reg ? 'Create one account to discover land, save your favorite lots, or publish a listing.' : forgot ? 'We’ll email you a secure link to choose a new password.' : 'Log in to view saved lots, compare properties, or manage your listings.'}</p>
             <ul className="au-benefits">
               <li>Browse admin-reviewed listings</li>
               <li>View lot boundaries and photos</li>

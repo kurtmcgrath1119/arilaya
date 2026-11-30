@@ -1,0 +1,20 @@
+.street-view-dialog { inline-size: min(1120px, calc(100% - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; padding: 0; border: 0; border-radius: 18px; background: var(--card, #fff); color: var(--dark, #1b3a2f); box-shadow: 0 24px 64px rgba(7, 18, 13, .3); }
+.street-view-dialog::backdrop { overflow: hidden; background: rgba(7, 18, 13, .78); overscroll-behavior: contain; }
+.street-view-dialog:modal { overscroll-behavior: contain; }
+.street-view-shell { padding: 20px; }
+.street-view-shell header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-block-end: 16px; }
+.street-view-shell header span { color: var(--mu, #5f6f66); font-size: 12px; }
+.street-view-shell h2 { margin: 4px 0 0; font-size: 22px; font-weight: 600; line-height: 1.3; }
+.street-view-shell header button { display: grid; inline-size: 40px; block-size: 40px; flex: 0 0 40px; place-items: center; padding: 0; border-radius: 8px; font-size: 24px; line-height: 1; }
+.street-view-stage { position: relative; min-block-size: 420px; overflow: hidden; border-radius: 12px; background: #e8e5dc; }
+.street-view-canvas { position: absolute; inset: 0; visibility: hidden; }
+.street-view-canvas.is-ready { visibility: visible; }
+.street-view-status { position: absolute; inset: 0; display: grid; place-content: center; padding: 32px; color: var(--mu, #5f6f66); text-align: center; }
+.street-view-note { margin: 12px 0 0; color: var(--mu, #5f6f66); font-size: 12px; }
+.street-view-shell button:focus-visible { outline: 3px solid var(--dark-soft, #2b5846); outline-offset: 3px; }
+
+@media (max-width: 640px) {
+  .street-view-dialog { inline-size: calc(100% - 16px); max-block-size: calc(100dvh - 16px); }
+  .street-view-shell { padding: 12px; }
+  .street-view-stage { min-block-size: min(560px, calc(100dvh - 180px)); }
+}

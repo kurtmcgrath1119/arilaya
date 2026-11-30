@@ -1,0 +1,72 @@
+.lot-card {
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--line, #ddd8cb);
+  border-radius: 16px;
+  background: var(--card, #fff);
+  color: var(--dark, #1b3a2f);
+  box-shadow: 0 1px 2px rgba(18, 38, 30, .05);
+}
+
+.lot-card.is-selected { border-color: var(--dark-soft, #2b5846); box-shadow: 0 0 0 2px rgba(43, 88, 70, .14); }
+.lot-card .lot-photo,
+.lot-card .lot-photo-empty { margin: 0; border: 0; border-radius: 0; }
+.lot-card-body { padding: 16px; }
+.lot-card-kicker { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--mu, #5f6f66); font-size: 12px; }
+.lot-card-kicker .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: capitalize; }
+.lot-card h3 { margin: 12px 0 8px; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.lot-card h3 a,
+.lot-card-title-button { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.lot-card h3 a:focus-visible,
+.lot-card-title-button:focus-visible,
+.lot-card-action:focus-visible,
+.lot-card-actions button:focus-visible,
+.lot-card-actions select:focus-visible { outline: 3px solid var(--dark-soft, #2b5846); outline-offset: 3px; }
+.lot-card h3 a:hover,
+.lot-card-title-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lot-card-meta { display: block; margin-block-end: 8px; }
+.lot-card-location,
+.lot-card-facts { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--mu, #5f6f66); font-size: 12px; line-height: 1.5; }
+.lot-card-location svg,
+.lot-card-facts svg { flex: 0 0 18px; margin-block-start: 1px; }
+.lot-card-facts { flex-wrap: wrap; gap: 8px 16px; margin-block-start: 8px; }
+.lot-card-facts span { display: inline-flex; align-items: center; gap: 8px; }
+.lot-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-start: 16px; padding-block-start: 12px; border-block-start: 1px solid var(--line, #ddd8cb); }
+.lot-card-footer strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lot-card-action { display: inline-flex; min-block-size: 32px; align-items: center; padding: 6px 10px; border: 1px solid var(--line-dark, #b9c1b7); border-radius: 8px; background: transparent; color: var(--dark, #1b3a2f); font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.lot-card-action:hover { border-color: var(--dark, #1b3a2f); background: rgba(27, 58, 47, .04); }
+.lot-card-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
+.lot-card-actions > * { min-block-size: 32px; padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+.lot-card-actions button.compare-on { border-color: var(--dark); background: var(--dark); color: #fff; }
+.lot-card-meta .sd-lot-note { display: block; margin-block-start: 4px; }
+.sd-card > .lot-card + .lot-card { margin-block-start: 12px; }
+
+.lot-card-map { display: grid; grid-template-columns: 148px minmax(0, 1fr); flex: 0 0 356px; border-radius: 14px; box-shadow: 0 12px 32px rgba(7, 18, 13, .2); }
+.lot-card-map .lot-photo,
+.lot-card-map .lot-photo-empty { block-size: 100%; min-block-size: 188px; aspect-ratio: auto; }
+.lot-card-map .lot-photo img { block-size: 100%; aspect-ratio: auto; object-fit: cover; }
+.lot-card-map .lot-card-body { padding: 12px; }
+.lot-card-map h3 { display: -webkit-box; overflow: hidden; margin: 8px 0 6px; font-size: 14px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.lot-card-map .lot-card-facts { margin-block-start: 6px; }
+.lot-card-map .lot-card-footer { margin-block-start: 12px; padding-block-start: 8px; }
+.lot-card-map .lot-card-footer strong { font-size: 16px; }
+.lot-card-map .lot-card-kicker > span:last-child,
+.lot-card-map .lot-card-facts span:last-child { display: none; }
+
+.lot-card-compact .lot-card-body { padding: 16px; }
+.lot-card-compact .lot-card-actions { align-items: center; }
+.lot-card-compact .lot-card-actions select { inline-size: auto; min-block-size: 32px; padding: 6px 28px 6px 8px; border-radius: 8px; font-size: 12px; }
+.lot-card-compact { display: grid; grid-template-columns: 144px minmax(0, 1fr); }
+.lot-card-compact .lot-photo,
+.lot-card-compact .lot-photo-empty { block-size: 100%; min-block-size: 160px; aspect-ratio: auto; }
+.lot-card-compact .lot-photo img { block-size: 100%; aspect-ratio: auto; object-fit: cover; }
+
+@media (max-width: 560px) {
+  .lot-card-map { flex-basis: min(328px, calc(100vw - 32px)); grid-template-columns: 112px minmax(0, 1fr); }
+  .lot-card-map .lot-photo,
+  .lot-card-map .lot-photo-empty { min-block-size: 176px; }
+  .lot-card-map .lot-card-location { font-size: 11px; }
+  .lot-card-map .lot-card-action { padding-inline: 8px; }
+  .lot-card-compact { grid-template-columns: 104px minmax(0, 1fr); }
+  .lot-card-compact .lot-card-body { padding: 12px; }
+}
