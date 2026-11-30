@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { api, peso } from '../api'
+import { api, peso, offerLabel } from '../api'
 import { useAuth } from '../useAuth'
 import LotCard from '../LotCard'
 import VerifiedBadge from '../VerifiedBadge'
@@ -213,6 +213,7 @@ export default function Buyer() {
                 <div className="sd-table-scroll"><table className="sd-compare-table"><tbody>
                   <tr><th scope="row">Lot</th>{compared.map(lot => <td key={lot.id}><strong>{lot.title}</strong><button type="button" onClick={() => toggleCompare(lot)} aria-label={`Remove ${lot.title} from comparison`}>×</button></td>)}</tr>
                   <tr><th scope="row">Price</th>{compared.map(lot => <td key={lot.id}>{peso(lot.price)}</td>)}</tr>
+                  <tr><th scope="row">Offer type</th>{compared.map(lot => <td key={lot.id}>{offerLabel(lot.offer_type)}</td>)}</tr>
                   <tr><th scope="row">Area</th>{compared.map(lot => <td key={lot.id}>{Math.round(lot.area_sqm).toLocaleString()} m²</td>)}</tr>
                   <tr><th scope="row">Price per m²</th>{compared.map(lot => <td key={lot.id}>{lot.area_sqm ? peso(Math.round(lot.price / lot.area_sqm)) : '-'}</td>)}</tr>
                   <tr><th scope="row">Barangay</th>{compared.map(lot => <td key={lot.id}>{lot.barangay}</td>)}</tr>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MapContainer, Polygon, CircleMarker, Tooltip, useMap, ZoomControl } from 'react-leaflet'
-import { api, peso, toLL, distM, sideLengths, BARANGAYS, LAND_TYPES, MAMBURAO } from '../api'
+import { api, peso, toLL, distM, sideLengths, BARANGAYS, LAND_TYPES, OFFER_TYPES, offerLabel, MAMBURAO } from '../api'
 import PriceInput from '../PriceInput'
-import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '../mapConfig'
+import { MAP_INITIAL_ZOOM, MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '../mapConfig'
 import { useAuth } from '../useAuth'
 import LotPhotos from '../LotPhotos'
 import LotCard from '../LotCard'
@@ -15,7 +15,7 @@ import Header from '../Header'
 import './map.css'
 
 const COLORS = { available: '#6fb11f', reserved: '#d69a3c', sold: '#b9beb8' }
-const FILTER_KEYS = ['q', 'brgy', 'lm', 'pmin', 'pmax', 'smin', 'smax', 'type', 'status']
+const FILTER_KEYS = ['q', 'brgy', 'lm', 'pmin', 'pmax', 'smin', 'smax', 'type', 'offer', 'status']
 const RATINGS = ['functionality', 'usability', 'reliability', 'satisfaction']
 const START = { role: 'buyer', functionality: '', usability: '', reliability: '', satisfaction: '', comment: '' }
 
@@ -272,11 +272,12 @@ export default function MapPage() {
       (!f.brgy || lot.barangay === f.brgy) &&
       (!f.status || lot.status === f.status) &&
       (!f.type || lot.land_type === f.type) &&
+      (!f.offer || (lot.offer_type || 'sale') === f.offer) &&
       (number(f.pmin) === null || lot.price >= number(f.pmin)) &&
       (number(f.pmax) === null || lot.price <= number(f.pmax)) &&
       (number(f.smin) === null || lot.area_sqm >= number(f.smin)) &&
       (number(f.smax) === null || lot.area_sqm <= number(f.smax)) &&
-      (!query || [lot.title, lot.address, lot.nearest_road, lot.landmark].join(' ').toLowerCase().includes(query)) &&
+      (!query || [lot.title, lot.address, lot.nearest_road, lot.landmark, offerLabel(lot.offer_type)].join(' ').toLowerCase().includes(query)) &&
       (!lm || distM({ lat: lot.center_lat, lng: lot.center_lng }, lm) <= 1000)
     )
     return results.sort((a, b) => {
@@ -304,6 +305,7 @@ export default function MapPage() {
     f.smin && ['smin', `At least ${Number(f.smin).toLocaleString()} m²`],
     f.smax && ['smax', `Up to ${Number(f.smax).toLocaleString()} m²`],
     f.type && ['type', f.type],
+    f.offer && ['offer', offerLabel(f.offer)],
     f.status && ['status', f.status]
   ].filter(Boolean)
 
@@ -345,9 +347,11 @@ export default function MapPage() {
                   <select id="map-barangay" value={f.brgy} onChange={set('brgy')}><option value="">All barangays</option>{BARANGAYS.map(item => <option key={item}>{item}</option>)}</select></div>
                 <div><label htmlFor="map-type">Land type</label>
                   <select id="map-type" value={f.type} onChange={set('type')}><option value="">All types</option>{LAND_TYPES.map(item => <option key={item}>{item}</option>)}</select></div>
-                <div><label htmlFor="map-max-price">Maximum price (₱)</label><PriceInput id="map-max-price" name="pmax" value={f.pmax} onValueChange={value => updateParams({ pmax: value, lot: null })} placeholder="e.g. 1,000,000" aria-describedby="map-price-help" /></div>
+                <div><label htmlFor="map-offer">Offer type</label>
+                  <select id="map-offer" value={f.offer} onChange={set('offer')}><option value="">All offers</option>{OFFER_TYPES.map(item => <option key={item} value={item}>{offerLabel(item)}</option>)}</select></div>
                 <div><label htmlFor="map-status">Status</label>
                   <select id="map-status" value={f.status} onChange={set('status')}><option value="">All statuses</option><option>available</option><option>reserved</option><option>sold</option></select></div>
+                <div><label htmlFor="map-max-price">Maximum price (₱)</label><PriceInput id="map-max-price" name="pmax" value={f.pmax} onValueChange={value => updateParams({ pmax: value, lot: null })} placeholder="e.g. 1,000,000" aria-describedby="map-price-help" /></div>
               </div>
             </div>
             <div className="map-filter-secondary">
@@ -381,7 +385,7 @@ export default function MapPage() {
         </aside>
         <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
         <div className={`map-workspace${sel && detailsOpen ? ' has-detail' : ''}`}>
-          <MapContainer className="map" center={MAMBURAO} zoom={14} minZoom={MAP_MIN_ZOOM} maxZoom={MAP_MAX_ZOOM} zoomControl={false}>
+          <MapContainer className="map" center={MAMBURAO} zoom={MAP_INITIAL_ZOOM} minZoom={MAP_MIN_ZOOM} maxZoom={MAP_MAX_ZOOM} zoomControl={false}>
             <ZoomControl position="topright" />
             <MapBaseLayers />
             {landmarks.map(item => (
@@ -478,6 +482,7 @@ export default function MapPage() {
                 {actionMessage && <div className="ok" role="status">{actionMessage}</div>}
                 <dl className="map-detail-facts">
                   <div><dt>Status</dt><dd><span className={'badge ' + sel.status}>{sel.status}</span></dd></div>
+                  <div><dt>Offer type</dt><dd>{offerLabel(sel.offer_type)}</dd></div>
                   <div><dt>Land type</dt><dd className="capitalize">{sel.land_type}</dd></div>
                   <div><dt>Nearest road</dt><dd>{sel.nearest_road || '-'}</dd></div>
                   <div><dt>Landmark</dt><dd>{sel.landmark || '-'}</dd></div>

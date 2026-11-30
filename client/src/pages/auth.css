@@ -76,14 +76,14 @@
   font-size: 14px;
   pointer-events: none;
   transform: translateY(-50%);
-  transition: top var(--motion-fast) var(--ease), font-size var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
+  transform-origin: left center;
+  transition: transform var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease);
 }
 .au-field input:focus + label, .au-field input:not(:placeholder-shown) + label {
-  top: 0;
   color: var(--dark-soft);
   background: var(--cream);
-  font-size: 12px;
   font-weight: 600;
+  transform: translateY(calc(-50% - 26px)) scale(.86);
 }
 .au-password-toggle {
   position: absolute;
@@ -171,7 +171,7 @@
 .auth-callback-actions button { min-height: 48px; border: 1px solid var(--dark); border-radius: var(--radius-sm); background: var(--dark); color: #fff; font-weight: 600; }
 .auth-callback-actions button + button { background: transparent; color: var(--dark); }
 .auth-callback-actions button:disabled { cursor: wait; opacity: .65; }
-.au-btn:focus-visible, .au-google:focus-visible, .au-linkbtn:focus-visible, .au-roles button:focus-visible, .au-password-toggle:focus-visible, .auth-callback-actions button:focus-visible { outline: 3px solid rgba(43, 88, 70, .3); outline-offset: 3px; }
+.au-btn:focus-visible, .au-google:focus-visible, .au-linkbtn:focus-visible, .au-roles button:focus-visible, .au-password-toggle:focus-visible, .auth-callback-actions button:focus-visible { outline: 3px solid var(--dark-soft); outline-offset: 3px; }
 
 @keyframes au-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 

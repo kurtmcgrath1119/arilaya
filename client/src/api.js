@@ -26,6 +26,9 @@ export const BARANGAYS = ['Balansay', 'Fatima', 'Payompon', 'Poblacion 1', 'Pobl
   'Poblacion 4', 'Poblacion 5', 'Poblacion 6', 'Poblacion 7', 'Poblacion 8', 'San Luis', 'Talabaan',
   'Tangkalan', 'Tayamaan']
 export const LAND_TYPES = ['residential', 'agricultural', 'commercial', 'industrial']
+export const OFFER_TYPES = ['sale', 'lease', 'rent']
+export const OFFER_LABELS = { sale: 'For sale', lease: 'For lease', rent: 'For rent' }
+export const offerLabel = value => OFFER_LABELS[value] || OFFER_LABELS.sale
 export const MAMBURAO = [13.2233, 120.596]
 export const toLL = b => b.map(p => [p.lat, p.lng])
 

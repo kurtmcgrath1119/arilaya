@@ -12,6 +12,7 @@
     "migrate:sqlite": "node scripts/migrate-sqlite-to-supabase.js",
     "migrate:duplicates": "node scripts/migrate-lot-duplicates.js",
     "migrate:verification": "node scripts/migrate-seller-verification.js",
+    "migrate:offer": "node scripts/migrate-offer-type.js",
     "admin:create": "node scripts/create-admin.js"
   },
   "dependencies": {

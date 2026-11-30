@@ -1,4 +1,4 @@
-.street-view-dialog { inline-size: min(1120px, calc(100% - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; padding: 0; border: 0; border-radius: 18px; background: var(--card, #fff); color: var(--dark, #1b3a2f); box-shadow: 0 24px 64px rgba(7, 18, 13, .3); }
+.street-view-dialog { inline-size: min(1120px, calc(100% - 32px)); max-block-size: calc(100dvh - 32px); overflow: auto; padding: 0; border: 0; border-radius: 18px; background: var(--card, #fff); color: var(--dark, #1b3a2f); box-shadow: 0 24px 64px rgba(7, 18, 13, .3); scrollbar-width: thin; scrollbar-color: var(--gy, #707a73) var(--surface, #fbfaf6); }
 .street-view-dialog::backdrop { overflow: hidden; background: rgba(7, 18, 13, .78); overscroll-behavior: contain; }
 .street-view-dialog:modal { overscroll-behavior: contain; }
 .street-view-shell { padding: 20px; }
@@ -17,4 +17,8 @@
   .street-view-dialog { inline-size: calc(100% - 16px); max-block-size: calc(100dvh - 16px); }
   .street-view-shell { padding: 12px; }
   .street-view-stage { min-block-size: min(560px, calc(100dvh - 180px)); }
+}
+
+@supports not (scrollbar-color: auto) {
+  .street-view-dialog { scrollbar-width: auto; }
 }

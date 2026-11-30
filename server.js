@@ -27,8 +27,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const STATUS = ['available', 'reserved', 'sold'];
 const TYPES = ['residential', 'agricultural', 'commercial', 'industrial'];
+const OFFER_TYPES = ['sale', 'lease', 'rent'];
 const FIELDS = ['title', 'barangay', 'address', 'nearest_road', 'landmark', 'price', 'area_sqm',
-  'land_type', 'status', 'seller_name', 'seller_phone', 'description', 'boundary', 'boundary_fingerprint', 'center_lat', 'center_lng'];
+  'land_type', 'status', 'offer_type', 'seller_name', 'seller_phone', 'description', 'boundary', 'boundary_fingerprint', 'center_lat', 'center_lng'];
 const LOT_SELECT = `SELECT l.*, COALESCE(p.verified, false) AS seller_verified
   FROM lots l LEFT JOIN profiles p ON p.id = l.owner_id`;
 
@@ -38,13 +39,13 @@ function clean(b) {
     title: t(b.title), barangay: t(b.barangay), address: t(b.address),
     nearest_road: t(b.nearest_road), landmark: t(b.landmark),
     price: Number(b.price), area_sqm: Number(b.area_sqm),
-    land_type: t(b.land_type), status: t(b.status),
+    land_type: t(b.land_type), status: t(b.status), offer_type: t(b.offer_type) || 'sale',
     seller_name: t(b.seller_name), seller_phone: t(b.seller_phone), description: t(b.description),
     center_lat: Number(b.center_lat), center_lng: Number(b.center_lng)
   };
   if (!o.title || !o.barangay) return { error: 'Title and barangay are required.' };
   if (!(o.price >= 0)) return { error: 'Price must be a valid number.' };
-  if (!TYPES.includes(o.land_type) || !STATUS.includes(o.status)) return { error: 'Invalid land type or status.' };
+  if (!TYPES.includes(o.land_type) || !STATUS.includes(o.status) || !OFFER_TYPES.includes(o.offer_type)) return { error: 'Invalid land type, status, or offer type.' };
   let boundary = b.boundary;
   if (typeof boundary === 'string') {
     try { boundary = JSON.parse(boundary); } catch { boundary = []; }

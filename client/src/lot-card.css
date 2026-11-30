@@ -12,8 +12,9 @@
 .lot-card .lot-photo,
 .lot-card .lot-photo-empty { margin: 0; border: 0; border-radius: 0; }
 .lot-card-body { padding: 16px; }
-.lot-card-kicker { display: flex; align-items: center; justify-content: flex-start; gap: 8px; color: var(--mu, #5f6f66); font-size: 12px; }
+.lot-card-kicker { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; color: var(--mu, #5f6f66); font-size: 12px; }
 .lot-card-kicker .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; text-transform: capitalize; }
+.lot-card-offer { color: var(--dark, #1b3a2f); font-weight: 600; }
 .lot-card-type { margin-inline-start: auto; }
 .lot-card-kicker .verified-badge { margin-inline-start: 0; }
 .lot-card h3 { margin: 12px 0 8px; font-size: 17px; font-weight: 600; line-height: 1.35; }

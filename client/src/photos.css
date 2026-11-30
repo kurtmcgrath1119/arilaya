@@ -6,7 +6,7 @@
 .lot-photo-compact { width: 112px; flex: 0 0 112px; }
 .lot-photo-compact.lot-photo-empty { width: 112px; font-size: 12px; }
 
-.photo-dialog { width: min(960px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto; border: 0; border-radius: 20px; background: var(--dark-deep); color: #fff; box-shadow: 0 24px 80px rgba(0, 0, 0, .3); }
+.photo-dialog { width: min(960px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; overflow: auto; border: 0; border-radius: 20px; background: var(--dark-deep); color: #fff; box-shadow: 0 24px 80px rgba(0, 0, 0, .3); scrollbar-width: thin; scrollbar-color: var(--gy) var(--dark-deep); }
 .photo-dialog:modal { overscroll-behavior: contain; }
 .photo-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgba(7, 18, 13, .82); }
 .photo-dialog-shell { padding: 20px; }
@@ -21,8 +21,8 @@
 .photo-stage > img { display: block; justify-self: center; width: 100%; max-height: 65dvh; object-fit: contain; border-radius: 12px; background: #0a1712; }
 .photo-stage > button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #577064; border-radius: 10px; background: var(--dark); color: #fff; font-size: 30px; line-height: 1; transition: background-color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease); }
 .photo-stage > button:hover { border-color: #7e9689; background: #29483a; }
-.photo-thumbnails { display: flex; gap: 8px; margin-top: 16px; padding: 4px; overflow-x: auto; }
-.photo-thumbnails button { flex: 0 0 64px; width: 64px; height: 56px; padding: 2px; border: 2px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
+.photo-thumbnails { display: flex; gap: 8px; margin-top: 16px; padding: 4px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: var(--gy) var(--dark-deep); }
+.photo-thumbnails button { flex: 0 0 64px; width: 64px; height: 56px; padding: 2px; border: 2px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; scroll-snap-align: start; }
 .photo-thumbnails button.on { border-color: var(--lime); }
 .photo-thumbnails img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
 .photo-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; color: #cbd9d1; font-size: 13px; }
@@ -44,4 +44,8 @@ button.photo-map-link { cursor: pointer; }
   .photo-dialog-close,
   .photo-stage > button,
   .photo-map-link { transition-property: background-color, border-color; }
+}
+
+@supports not (scrollbar-color: auto) {
+  .photo-dialog, .photo-thumbnails { scrollbar-width: auto; }
 }

@@ -13,6 +13,7 @@
 .sd-cta { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 12px 20px; border: 0; border-radius: var(--radius-sm); background: var(--lime); color: var(--dark-deep); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--motion-fast) var(--ease), border-color var(--motion-fast) var(--ease), color var(--motion-fast) var(--ease); }
 .sd-cta:hover { background: #7caf35; }
 a.sd-cta:hover { color: var(--dark-deep); }
+.sd-cta:active, .bd-link:active { scale: .97; }
 
 .sd-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 16px; }
 .sd-stat { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
@@ -45,7 +46,7 @@ a.sd-cta:hover { color: var(--dark-deep); }
 .sd-empty .row { justify-content: center; }
 
 .sd-lot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); transition: border-color var(--motion-fast) var(--ease); }
-.sd-lot:hover { border-color: var(--dark-soft); }
+@media (hover: hover) { .sd-lot:hover { border-color: var(--dark-soft); } }
 .sd-lot h3, .sd-lot b { display: block; margin: 0 0 4px; font-size: 16px; font-weight: 600; }
 .sd-lot-copy { min-width: 0; flex: 1 1 250px; }
 .sd-lot-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
@@ -140,7 +141,6 @@ button.del { color: var(--rd); }
 .sd-photo-thumb button { position: absolute; top: 8px; right: 8px; min-height: 32px; padding: 4px 8px; border: 1px solid #fff; border-radius: 8px; background: var(--dark-deep); color: #fff; font-size: 12px; }
 .sd-photo-thumb button:hover { background: var(--dark); }
 .sd-photo-editor input[type='file'] { padding: 8px; font-size: 16px; }
-.sd-photo-editor input[type='file']::file-selector-button { margin-right: 12px; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--dark); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 
 .sd-buyer-guide .sd-section-head { align-items: center; }
 .sd-guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin: 24px 0 0; padding: 0; list-style: none; }
@@ -151,7 +151,7 @@ button.del { color: var(--rd); }
 
 .bd-latest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
 .bd-lot { display: flex; min-width: 0; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); transition: border-color var(--motion-fast) var(--ease); }
-.bd-lot:hover { border-color: var(--dark-soft); }
+@media (hover: hover) { .bd-lot:hover { border-color: var(--dark-soft); } }
 .bd-lot h3 { margin: 4px 0 0; font-size: 16px; font-weight: 600; }
 .bd-lot .lot-photo, .bd-lot .lot-photo-empty { margin-bottom: 4px; }
 .bd-lot .row { margin-top: auto; padding-top: 8px; }
@@ -162,7 +162,7 @@ button.del { color: var(--rd); }
 .sd-full { margin-top: 16px; }
 
 .sd-compare { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
-.sd-table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.sd-table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; scrollbar-width: thin; scrollbar-color: var(--gy) var(--surface); overscroll-behavior-inline: contain; }
 .sd-compare-table { min-width: 640px; margin: 0; }
 .sd-compare-table th, .sd-compare-table td { padding: 12px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 13px; text-align: left; vertical-align: top; }
 .sd-compare-table tr:last-child th, .sd-compare-table tr:last-child td { border-bottom: 0; }
@@ -218,9 +218,14 @@ button.del { color: var(--rd); }
 
 @media (prefers-reduced-motion: reduce) {
   .sd-hero, .sd-toast { animation: none; }
+  .sd-cta:active, .bd-link:active { scale: none; }
   .sd-cta,
   .sd-tabs button,
   .sd-lot,
   .bd-lot,
   .bd-link { transition-property: background-color, border-color, color; }
+}
+
+@supports not (scrollbar-color: auto) {
+  .sd-table-scroll { scrollbar-width: auto; }
 }

@@ -32,6 +32,7 @@ create table if not exists public.lots (
   area_sqm double precision not null check (area_sqm > 0),
   land_type text not null default 'residential' check (land_type in ('residential', 'agricultural', 'commercial', 'industrial')),
   status text not null default 'available' check (status in ('available', 'reserved', 'sold')),
+  offer_type text not null default 'sale' check (offer_type in ('sale', 'lease', 'rent')),
   seller_name text not null default '',
   seller_phone text not null default '',
   description text not null default '',

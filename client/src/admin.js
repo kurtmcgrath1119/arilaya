@@ -1,9 +1,9 @@
-import { api } from './api'
+import { api, OFFER_TYPES, offerLabel } from './api'
 import { getSupabase } from './supabase'
 
 let map, poly, pts = [], vtx = [], lots = [], sellers = [], editing = null, photoLotId = null, others, started = false;
 let reviewFilter = 'pending', reviewQuery = '', sellerFilter = 'all', sellerQuery = '';
-const FIELDS = ['title', 'barangay', 'land_type', 'price', 'status', 'address', 'nearest_road', 'landmark',
+const FIELDS = ['title', 'barangay', 'land_type', 'offer_type', 'price', 'status', 'address', 'nearest_road', 'landmark',
   'seller_name', 'seller_phone', 'description'];
 const COLORS = { available: '#0f6e56', reserved: '#ba7517', sold: '#888780' };
 
@@ -98,6 +98,7 @@ async function start() {
   $('logout').classList.remove('hidden');
   fillSelect($('a-barangay'), BARANGAYS);
   fillSelect($('a-land_type'), LAND_TYPES);
+  $('a-offer_type').innerHTML = OFFER_TYPES.map(value => `<option value="${value}">${offerLabel(value)}</option>`).join('');
   fillSelect($('a-status'), ['available', 'reserved', 'sold']);
   map = makeMap('map', 15);
   others = L.layerGroup().addTo(map);
@@ -151,7 +152,7 @@ function visibleLots() {
   return lots.filter(lot => {
     const approval = lot.approval || 'approved';
     const matchesReview = reviewFilter === 'all' || approval === reviewFilter;
-    const haystack = [lot.title, lot.barangay, lot.seller_name, lot.nearest_road, lot.landmark].join(' ').toLowerCase();
+    const haystack = [lot.title, lot.barangay, lot.seller_name, lot.nearest_road, lot.landmark, offerLabel(lot.offer_type)].join(' ').toLowerCase();
     return matchesReview && (!reviewQuery || haystack.includes(reviewQuery));
   });
 }
@@ -190,7 +191,7 @@ function renderLots() {
     const photoCount = lot.photos?.length || 0;
     const updated = String(lot.updated_at || lot.created_at || '').slice(0, 10);
     return `<tr>
-      <td><div class="admin-lot">${photo ? `<img src="${esc(photo)}" alt="" width="72" height="54" loading="lazy">` : '<span class="admin-no-photo">No photo</span>'}<div><strong>${esc(lot.title)}</strong><br><span class="mu">${esc(lot.barangay)} · ${peso(lot.price)} · ${lot.status}</span><br><span class="admin-lot-seller">${esc(lot.seller_name || 'Unknown seller')} ${verifiedMark(lot.seller_verified)}</span></div></div></td>
+      <td><div class="admin-lot">${photo ? `<img src="${esc(photo)}" alt="" width="72" height="54" loading="lazy">` : '<span class="admin-no-photo">No photo</span>'}<div><strong>${esc(lot.title)}</strong><br><span class="mu">${esc(lot.barangay)} · ${offerLabel(lot.offer_type)} · ${peso(lot.price)} · ${lot.status}</span><br><span class="admin-lot-seller">${esc(lot.seller_name || 'Unknown seller')} ${verifiedMark(lot.seller_verified)}</span></div></div></td>
       <td><span class="badge ${approval}">${esc(approval)}</span></td>
       <td><span class="mu">${esc(updated || '-')}</span></td>
       <td><div class="admin-row-actions">${approval !== 'approved' ? `<button data-act="approve" data-id="${lot.id}">Approve</button>` : ''}${approval === 'pending' ? `<button data-act="reject" data-id="${lot.id}">Reject</button>` : ''}<button data-act="photos" data-id="${lot.id}">Photos (${photoCount})</button><button data-act="edit" data-id="${lot.id}">Edit</button><button class="del" data-act="del" data-id="${lot.id}">Delete</button></div></td>
@@ -353,7 +354,7 @@ function edit(id) {
   if (!lot) return;
   editing = id;
   $('form-title').textContent = 'Edit lot #' + id;
-  FIELDS.forEach(field => { $('a-' + field).value = lot[field] ?? ''; });
+  FIELDS.forEach(field => { $('a-' + field).value = lot[field] ?? (field === 'offer_type' ? 'sale' : ''); });
   pts = lot.boundary.map(point => ({ lat: point.lat, lng: point.lng }));
   redraw();
   map.fitBounds(poly.getBounds(), { maxZoom: 18, padding: [40, 40] });
@@ -364,7 +365,7 @@ function edit(id) {
 function resetForm() {
   editing = null;
   $('form-title').textContent = 'Add a lot';
-  FIELDS.forEach(field => { $('a-' + field).value = field === 'barangay' ? BARANGAYS[0] : field === 'land_type' ? 'residential' : field === 'status' ? 'available' : ''; });
+  FIELDS.forEach(field => { $('a-' + field).value = field === 'barangay' ? BARANGAYS[0] : field === 'land_type' ? 'residential' : field === 'offer_type' ? 'sale' : field === 'status' ? 'available' : ''; });
   pts = [];
   redraw();
   $('msg').innerHTML = '';

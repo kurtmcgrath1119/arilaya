@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { MapContainer, Polygon, Marker, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
-import { api, peso, toLL, areaSqm, BARANGAYS, LAND_TYPES, MAMBURAO } from '../api'
+import { api, peso, toLL, areaSqm, BARANGAYS, LAND_TYPES, OFFER_TYPES, offerLabel, MAMBURAO } from '../api'
 import PriceInput from '../PriceInput'
 import { MAP_MAX_ZOOM, MAP_MIN_ZOOM } from '../mapConfig'
 import { useAuth } from '../useAuth'
@@ -13,7 +13,7 @@ import Header from '../Header'
 import './seller.css'
 
 const dot = L.divIcon({ className: 'vtx', iconSize: [14, 14] })
-const EMPTY = { title: '', barangay: BARANGAYS[0], land_type: 'residential', price: '', status: 'available',
+const EMPTY = { title: '', barangay: BARANGAYS[0], land_type: 'residential', offer_type: 'sale', price: '', status: 'available',
   address: '', nearest_road: '', landmark: '', description: '' }
 const APPROVAL = { pending: 'Pending review', approved: 'Live on map', rejected: 'Rejected' }
 const MAX_PHOTOS = 6
@@ -296,6 +296,7 @@ function LotForm({ lot, profile, onSaved, onCancel }) {
             <div className="two">
               <div><label htmlFor={`${id}-barangay`}>Barangay</label><select id={`${id}-barangay`} name="barangay" value={v.barangay} onChange={set('barangay')}>{BARANGAYS.map(item => <option key={item}>{item}</option>)}</select></div>
               <div><label htmlFor={`${id}-type`}>Land type</label><select id={`${id}-type`} name="land_type" value={v.land_type} onChange={set('land_type')}>{LAND_TYPES.map(item => <option key={item}>{item}</option>)}</select></div>
+              <div><label htmlFor={`${id}-offer`}>Offer type</label><select id={`${id}-offer`} name="offer_type" value={v.offer_type} onChange={set('offer_type')} aria-describedby={`${id}-offer-help`}>{OFFER_TYPES.map(item => <option key={item} value={item}>{offerLabel(item)}</option>)}</select><p className="sd-field-help" id={`${id}-offer-help`}>Choose whether this lot is for sale, for lease, or for rent.</p></div>
               <div><label htmlFor={`${id}-price`}>Price (₱) <span className="sd-required" aria-hidden="true">*</span></label><PriceInput id={`${id}-price`} name="price" required value={v.price} onValueChange={changePrice} placeholder="e.g. 1,250,000" enterKeyHint="next" aria-describedby={`${id}-price-help`} /><p className="sd-field-help" id={`${id}-price-help`}>Numbers only. Commas are added automatically, for example 1,250,000.</p></div>
               <div><label htmlFor={`${id}-status`}>Availability</label><select id={`${id}-status`} name="status" value={v.status} onChange={set('status')}><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select></div>
             </div>
@@ -376,6 +377,7 @@ function LotForm({ lot, profile, onSaved, onCancel }) {
                   <div><dt>Title</dt><dd>{v.title}</dd></div>
                   <div><dt>Location</dt><dd>{address || '—'}</dd></div>
                   <div><dt>Land type</dt><dd className="sd-capitalize">{v.land_type}</dd></div>
+                  <div><dt>Offer type</dt><dd>{offerLabel(v.offer_type)}</dd></div>
                   <div><dt>Price</dt><dd>{peso(v.price)}</dd></div>
                   <div><dt>Availability</dt><dd className="sd-capitalize">{v.status}</dd></div>
                   <div><dt>Nearest road</dt><dd>{v.nearest_road || '—'}</dd></div>
