@@ -168,10 +168,12 @@
 .auth-callback h1 { margin: 0 0 16px; font-size: clamp(28px, 5vw, 36px); font-weight: 600; letter-spacing: -.02em; }
 .auth-callback p { color: var(--mu); line-height: 1.7; }
 .auth-callback-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
-.auth-callback-actions button { min-height: 48px; border: 1px solid var(--dark); border-radius: var(--radius-sm); background: var(--dark); color: #fff; font-weight: 600; }
-.auth-callback-actions button + button { background: transparent; color: var(--dark); }
+.auth-callback-actions button, .auth-callback-actions a { display: grid; min-height: 48px; place-items: center; border: 1px solid var(--dark); border-radius: var(--radius-sm); background: var(--dark); color: #fff; font-weight: 600; text-decoration: none; }
+.auth-callback-actions button + button, .auth-callback-actions a + a { background: transparent; color: var(--dark); }
+.auth-callback-actions button:hover, .auth-callback-actions a:hover { border-color: #2c5a49; background: #2c5a49; color: #fff; }
+.auth-callback-actions a + a:hover { border-color: var(--dark); background: transparent; color: var(--dark); }
 .auth-callback-actions button:disabled { cursor: wait; opacity: .65; }
-.au-btn:focus-visible, .au-google:focus-visible, .au-linkbtn:focus-visible, .au-roles button:focus-visible, .au-password-toggle:focus-visible, .auth-callback-actions button:focus-visible { outline: 3px solid var(--dark-soft); outline-offset: 3px; }
+.au-btn:focus-visible, .au-google:focus-visible, .au-linkbtn:focus-visible, .au-roles button:focus-visible, .au-password-toggle:focus-visible, .auth-callback-actions button:focus-visible, .auth-callback-actions a:focus-visible { outline: 3px solid var(--dark-soft); outline-offset: 3px; }
 
 @keyframes au-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 

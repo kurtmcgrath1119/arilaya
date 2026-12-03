@@ -14,7 +14,11 @@ export function getSupabase() {
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: true,
-            flowType: 'pkce',
+            // This is a client-only SPA. The implicit flow lets confirmation and
+            // recovery links finish in whichever browser opens them, instead of
+            // failing with "PKCE code verifier not found in storage" when the
+            // link is opened on another device or in a different browser.
+            flowType: 'implicit',
             storageKey: 'arilaya-auth'
           }
         })
