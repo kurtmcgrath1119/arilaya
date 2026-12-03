@@ -58,7 +58,7 @@ function ProfileTab({ profile, setProfile, flash }) {
 
 export default function Buyer() {
   const { user, loading } = useAuth()
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState('profile')
   const [saved, setSaved] = useState([])
   const [lots, setLots] = useState([])
   const [profile, setProfile] = useState(null)

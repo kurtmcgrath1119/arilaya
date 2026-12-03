@@ -257,7 +257,7 @@ function LotForm({ lot, profile, onSaved, onCancel }) {
   const address = [v.address, v.barangay].filter(Boolean).join(', ')
 
   return (
-    <form className="sd-form sd-wizard" onSubmit={step === 3 ? save : next} aria-busy={busy || checking} aria-labelledby={`${id}-step-title`}>
+    <form className={'sd-form sd-wizard' + (step === 1 ? ' sd-wizard-wide' : '')} onSubmit={step === 3 ? save : next} aria-busy={busy || checking} aria-labelledby={`${id}-step-title`}>
       <nav className="sd-wizard-progress" aria-label="Posting progress">
         <ol>
           {WIZARD_STEPS.map((item, index) => (
@@ -469,7 +469,7 @@ function ProfileTab({ profile, setProfile, flash }) {
 
 export default function Seller() {
   const { user, loading } = useAuth()
-  const [tab, setTab] = useState('overview')
+  const [tab, setTab] = useState('profile')
   const [lots, setLots] = useState([])
   const [profile, setProfile] = useState(null)
   const [editing, setEditing] = useState(null)

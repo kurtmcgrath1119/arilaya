@@ -638,8 +638,70 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: 'The server could not complete the request.' });
 });
 
+async function ensureSchema() {
+  const { rows: columns } = await db.query(
+    `SELECT table_name, column_name FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name IN ('lots', 'profiles')`
+  );
+  const has = (table, column) => columns.some(row => row.table_name === table && row.column_name === column);
+  const applied = [];
+
+  if (!has('lots', 'offer_type')) {
+    await db.transaction(async client => {
+      await client.query('ALTER TABLE public.lots ADD COLUMN IF NOT EXISTS offer_type text');
+      await client.query("UPDATE public.lots SET offer_type = 'sale' WHERE offer_type IS NULL OR offer_type NOT IN ('sale', 'lease', 'rent')");
+      await client.query("ALTER TABLE public.lots ALTER COLUMN offer_type SET DEFAULT 'sale'");
+      await client.query('ALTER TABLE public.lots ALTER COLUMN offer_type SET NOT NULL');
+      await client.query(`DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'lots_offer_type_check') THEN
+            ALTER TABLE public.lots ADD CONSTRAINT lots_offer_type_check CHECK (offer_type IN ('sale', 'lease', 'rent'));
+          END IF;
+        END
+      $$;`);
+    });
+    applied.push('lots.offer_type');
+  }
+
+  if (!has('profiles', 'verified')) {
+    await db.transaction(async client => {
+      await client.query('ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS verified boolean');
+      await client.query('UPDATE public.profiles SET verified = false WHERE verified IS NULL');
+      await client.query('ALTER TABLE public.profiles ALTER COLUMN verified SET DEFAULT false');
+      await client.query('ALTER TABLE public.profiles ALTER COLUMN verified SET NOT NULL');
+      await client.query('REVOKE UPDATE (verified) ON public.profiles FROM authenticated');
+    });
+    applied.push('profiles.verified');
+  }
+
+  if (!has('lots', 'boundary_fingerprint')) {
+    await db.transaction(async client => {
+      await client.query('ALTER TABLE public.lots ADD COLUMN IF NOT EXISTS boundary_fingerprint text');
+      await client.query('DROP INDEX IF EXISTS public.lots_boundary_fingerprint_unique');
+      const { rows: lots } = await client.query('SELECT id, boundary FROM public.lots ORDER BY id');
+      const seen = new Set();
+      for (const lot of lots) {
+        const fingerprint = boundaryFingerprint(lot.boundary);
+        if (!fingerprint || seen.has(fingerprint)) {
+          await client.query('UPDATE public.lots SET boundary_fingerprint = NULL WHERE id = $1', [lot.id]);
+        } else {
+          await client.query('UPDATE public.lots SET boundary_fingerprint = $1 WHERE id = $2', [fingerprint, lot.id]);
+          seen.add(fingerprint);
+        }
+      }
+      await client.query(`CREATE UNIQUE INDEX lots_boundary_fingerprint_unique
+        ON public.lots (boundary_fingerprint)
+        WHERE boundary_fingerprint IS NOT NULL`);
+    });
+    applied.push('lots.boundary_fingerprint');
+  }
+
+  if (applied.length) console.log(`Applied schema updates: ${applied.join(', ')}`);
+}
+
 async function start() {
   await db.one('SELECT 1');
+  await ensureSchema();
   const users = await db.one('SELECT COUNT(*)::int AS count FROM profiles');
   const lots = await db.one('SELECT COUNT(*)::int AS count FROM lots');
   app.listen(process.env.PORT || 3000, () => {
