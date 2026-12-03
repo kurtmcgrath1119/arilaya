@@ -1,6 +1,6 @@
 .hm { overflow: clip; background: var(--cream); }
 .hm main:focus { outline: none; }
-.hm-section { width: min(1280px, calc(100% - 48px)); margin: 0 auto; padding: 96px 0; scroll-margin-top: calc(var(--header-height) + 16px); }
+.hm-section { width: min(1280px, calc(100% - 48px)); margin: 0 auto; padding: 96px 0; }
 .hm-eyebrow { display: inline-block; margin-bottom: 12px; color: var(--dark-soft); font-size: 12px; font-weight: 600; }
 .hm-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 32px; }
 .hm-section-head h2, .hm-about h2, .hm-faq h2 { max-width: 720px; margin: 0; font-size: clamp(32px, 3.6vw, 44px); font-weight: 600; letter-spacing: -.02em; }
@@ -119,6 +119,27 @@
 .hm-feature-card p { margin: 0; color: var(--mu); font-size: 13px; line-height: 1.7; }
 .hm-feature-cta { margin-top: 32px; text-align: center; }
 
+/* Scrolling marquee */
+.hm-marquee { position: relative; overflow: hidden; padding: 44px 0 36px; border-block: 1px solid rgba(255, 255, 255, .1); background: var(--dark-deep); color: #fff; }
+.hm-marquee::before, .hm-marquee::after { position: absolute; z-index: 1; top: 0; bottom: 0; width: clamp(40px, 8vw, 150px); content: ''; pointer-events: none; }
+.hm-marquee::before { left: 0; background: linear-gradient(90deg, var(--dark-deep), transparent); }
+.hm-marquee::after { right: 0; background: linear-gradient(270deg, var(--dark-deep), transparent); }
+.hm-marquee-row { overflow: hidden; }
+.hm-marquee-row + .hm-marquee-row { margin-top: 22px; }
+.hm-marquee-track { display: flex; width: max-content; animation: hm-marquee 46s linear infinite; will-change: transform; }
+.hm-marquee-group { display: flex; flex: none; align-items: center; }
+.hm-marquee-item { display: inline-flex; align-items: center; white-space: nowrap; text-transform: uppercase; }
+.hm-marquee-item::after { flex: none; width: clamp(8px, .9vw, 13px); aspect-ratio: 1; margin-inline: clamp(22px, 3vw, 52px); border-radius: 2px; background: var(--lime); content: ''; }
+.hm-marquee-row-lg .hm-marquee-track { animation-duration: 54s; }
+.hm-marquee-row-lg .hm-marquee-item { font-size: clamp(52px, 8.6vw, 116px); font-weight: 600; letter-spacing: -.025em; line-height: .95; }
+.hm-marquee-row:not(.hm-marquee-row-lg) .hm-marquee-item { color: #a9c3b3; font-size: clamp(11px, 1.1vw, 13px); font-weight: 600; letter-spacing: .22em; }
+.hm-marquee-row:not(.hm-marquee-row-lg) .hm-marquee-item::after { width: 5px; margin-inline: clamp(18px, 2vw, 30px); border-radius: 50%; background: rgba(141, 198, 63, .7); }
+.hm-marquee-reverse .hm-marquee-track { animation-direction: reverse; animation-duration: 40s; }
+@keyframes hm-marquee { to { transform: translate3d(-50%, 0, 0); } }
+@media (hover: hover) {
+  .hm-marquee:hover .hm-marquee-track { animation-play-state: paused; }
+}
+
 /* Steps */
 .hm-how { width: 100%; max-width: none; padding-right: max(24px, calc((100vw - 1280px) / 2)); padding-left: max(24px, calc((100vw - 1280px) / 2)); background: var(--surface-muted); }
 .hm-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin: 32px 0 0; padding: 0; list-style: none; counter-reset: steps; }
@@ -209,6 +230,8 @@
   .hm-feature-icon { margin-bottom: 20px; }
   .hm-role-switch { width: 100%; }
   .hm-role-switch button { flex: 1; }
+  .hm-marquee { padding: 32px 0 28px; }
+  .hm-marquee-row + .hm-marquee-row { margin-top: 16px; }
   .hm-how { width: 100%; padding-right: 16px; padding-left: 16px; }
   .hm-steps { grid-template-columns: 1fr; gap: 24px; }
   .hm-faq-list summary { font-size: 14px; }
@@ -229,6 +252,11 @@
 @media (prefers-reduced-motion: reduce) {
   .hm-hero { animation: none; }
   .hm-btn:active { scale: none; }
+  .hm-marquee { overflow-x: auto; scrollbar-width: none; }
+  .hm-marquee::-webkit-scrollbar { display: none; }
+  .hm-marquee::before, .hm-marquee::after { display: none; }
+  .hm-marquee-row { overflow: visible; }
+  .hm-marquee-track { animation: none; will-change: auto; }
   .hm-text-link span,
   .hm-faq-list summary span,
   .hm-btn,

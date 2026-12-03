@@ -50,6 +50,12 @@ export default function Header({ subtitle }) {
     nav('/')
   }
 
+  const pickSection = () => {
+    closeMenu()
+    // Replay the boot splash for a moment when jumping to a header section.
+    window.arilayaSplash?.(800)
+  }
+
   const links = [
     { to: '/', label: 'Home', current: pathname === '/' && !hash },
     { to: '/map', label: 'Find lots', current: pathname === '/map' },
@@ -86,7 +92,7 @@ export default function Header({ subtitle }) {
               key={link.to}
               to={link.to}
               aria-current={link.current ? 'page' : undefined}
-              onClick={closeMenu}
+              onClick={pickSection}
             >
               {link.label}
             </Link>

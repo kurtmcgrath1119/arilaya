@@ -133,53 +133,73 @@
     </style>
   </head>
   <body>
-    <div id="boot-splash" role="status" aria-label="Loading AriLaya">
-      <div class="boot-glow" aria-hidden="true"></div>
-      <div class="boot-stack">
-        <div class="boot-mark" aria-hidden="true">
-          <span class="boot-tile"><img src="/logo.jpg" alt="" width="92" height="139" fetchpriority="high" /></span>
-        </div>
-        <p class="boot-word">AriLaya</p>
-        <p class="boot-tag">Find your place in Mamburao</p>
-        <span class="boot-bar" aria-hidden="true"><span></span></span>
-      </div>
-    </div>
     <div id="root"></div>
+    <template id="splash-template">
+      <div id="boot-splash" role="status" aria-label="Loading AriLaya">
+        <div class="boot-glow" aria-hidden="true"></div>
+        <div class="boot-stack">
+          <div class="boot-mark" aria-hidden="true">
+            <span class="boot-tile"><img src="/logo.jpg" alt="" width="92" height="139" fetchpriority="high" /></span>
+          </div>
+          <p class="boot-word">AriLaya</p>
+          <p class="boot-tag">Find your place in Mamburao</p>
+          <span class="boot-bar" aria-hidden="true"><span></span></span>
+        </div>
+      </div>
+    </template>
     <script>
       (function () {
-        var splash = document.getElementById('boot-splash')
+        var template = document.getElementById('splash-template')
         var root = document.getElementById('root')
-        if (!splash || !root) return
-        var started = performance.now()
-        var MIN_VISIBLE = 1600
-        var hiding = false
+        if (!template || !root) return
+        var BOOT_MIN_VISIBLE = 1600
+        var REMOVE_DELAY = 600
 
-        function hide() {
-          if (hiding) return
-          hiding = true
-          splash.classList.add('is-done')
-          splash.setAttribute('aria-hidden', 'true')
-          window.setTimeout(function () { splash.remove() }, 600)
+        function show(holdMs, waitForApp) {
+          if (document.getElementById('boot-splash')) return null
+          var splash = template.content.firstElementChild.cloneNode(true)
+          document.body.appendChild(splash)
+          var started = performance.now()
+          var hiding = false
+
+          function hide() {
+            if (hiding) return
+            hiding = true
+            splash.classList.add('is-done')
+            splash.setAttribute('aria-hidden', 'true')
+            window.setTimeout(function () { splash.remove() }, REMOVE_DELAY)
+          }
+
+          function scheduleHide() {
+            var remaining = Math.max(0, holdMs - (performance.now() - started))
+            window.setTimeout(hide, remaining)
+          }
+
+          if (waitForApp) {
+            var painted = false
+            var observer = new MutationObserver(function () {
+              if (painted || root.childElementCount === 0) return
+              painted = true
+              observer.disconnect()
+              requestAnimationFrame(function () {
+                requestAnimationFrame(scheduleHide)
+              })
+            })
+            observer.observe(root, { childList: true })
+
+            // Never leave the splash stuck if the app fails to render.
+            window.setTimeout(hide, 8000)
+          } else {
+            // Short replay on in-app section changes; purely visual.
+            splash.setAttribute('aria-hidden', 'true')
+            scheduleHide()
+          }
+
+          return splash
         }
 
-        function scheduleHide() {
-          var remaining = Math.max(0, MIN_VISIBLE - (performance.now() - started))
-          window.setTimeout(hide, remaining)
-        }
-
-        var painted = false
-        var observer = new MutationObserver(function () {
-          if (painted || root.childElementCount === 0) return
-          painted = true
-          observer.disconnect()
-          requestAnimationFrame(function () {
-            requestAnimationFrame(scheduleHide)
-          })
-        })
-        observer.observe(root, { childList: true })
-
-        // Never leave the splash stuck if the app fails to render.
-        window.setTimeout(hide, 8000)
+        show(BOOT_MIN_VISIBLE, true)
+        window.arilayaSplash = function (holdMs) { return show(holdMs || 800, false) }
       })()
     </script>
     <script type="module" src="/src/main.jsx"></script>

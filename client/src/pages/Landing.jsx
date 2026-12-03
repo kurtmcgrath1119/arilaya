@@ -29,6 +29,22 @@ function Icon({ name }) {
   )
 }
 
+function MarqueeRow({ items, large = false, reverse = false }) {
+  const group = hidden => (
+    <div className="hm-marquee-group" aria-hidden={hidden || undefined}>
+      {items.map(item => <span className="hm-marquee-item" key={item}>{item}</span>)}
+    </div>
+  )
+  return (
+    <div className={`hm-marquee-row${large ? ' hm-marquee-row-lg' : ''}${reverse ? ' hm-marquee-reverse' : ''}`}>
+      <div className="hm-marquee-track">
+        {group(false)}
+        {group(true)}
+      </div>
+    </div>
+  )
+}
+
 const BUYER = [
   { i: 'map', t: 'Browse the map', d: 'See admin-reviewed lots across Mamburao on a street or satellite map.' },
   { i: 'search', t: 'Search your way', d: 'Search by road or landmark, or choose a barangay and land type.' },
@@ -209,6 +225,11 @@ export default function Landing() {
               ? <Link className="hm-btn hm-btn-primary" to="/map">Start exploring</Link>
               : <Link className="hm-btn hm-btn-primary" to={sellerLink}>{user?.role === 'seller' ? 'Open seller dashboard' : 'Become a seller'}</Link>}
           </div>
+        </section>
+
+        <section className="hm-marquee" aria-label="AriLaya in Mamburao">
+          <MarqueeRow large items={['Find your place', 'Mamburao', 'Occidental Mindoro']} />
+          <MarqueeRow reverse items={['Residential', 'Agricultural', 'Commercial', 'Industrial', 'Admin-reviewed listings']} />
         </section>
 
         <section className="hm-section hm-how" id="how-it-works" aria-labelledby="how-title">
