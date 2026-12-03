@@ -424,7 +424,7 @@ function LotForm({ lot, profile, onSaved, onCancel }) {
   )
 }
 
-function ProfileTab({ profile, setProfile, flash }) {
+function ProfileTab({ profile, setProfile, flash, onSaved }) {
   const id = useId()
   const [phone, setPhone] = useState(profile?.phone || '')
   const [err, setErr] = useState('')
@@ -438,6 +438,7 @@ function ProfileTab({ profile, setProfile, flash }) {
       const data = await api('/api/seller/profile', { method: 'PATCH', body: { phone } })
       setProfile({ ...profile, phone: data.phone })
       flash('Contact number saved.')
+      onSaved?.()
     } catch (error) {
       setErr(error.message)
     } finally {
@@ -449,7 +450,7 @@ function ProfileTab({ profile, setProfile, flash }) {
   const address = [profile.street, profile.barangay, profile.city, profile.province].filter(Boolean).join(', ')
   return (
     <form className="sd-card sd-profile" onSubmit={save}>
-      <h2>Your profile</h2>
+      <h2>Edit your profile</h2>
       <table><tbody>
         <tr><td>Name</td><td>{profile.name}</td></tr>
         <tr><td>Email</td><td>{profile.email}</td></tr>
@@ -467,10 +468,26 @@ function ProfileTab({ profile, setProfile, flash }) {
   )
 }
 
+function ProfileDialog({ profile, setProfile, flash, onClose }) {
+  useEffect(() => {
+    const onKeyDown = event => { if (event.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+  return (
+    <div className="sd-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="sd-modal" role="dialog" aria-modal="true" aria-label="Edit your profile">
+        <button type="button" className="sd-modal-close" onClick={onClose} aria-label="Close profile editor">×</button>
+        <ProfileTab profile={profile} setProfile={setProfile} flash={flash} onSaved={onClose} />
+      </div>
+    </div>
+  )
+}
+
 function ProfileSummary({ profile, onEdit }) {
   if (!profile) {
     return (
-      <section className="sd-card sd-side-profile" aria-label="Your profile">
+      <section className="sd-side-profile" aria-label="Your profile">
         <h2>Your profile</h2>
         <p className="mu">Loading your profile…</p>
       </section>
@@ -479,7 +496,7 @@ function ProfileSummary({ profile, onEdit }) {
   const address = [profile.street, profile.barangay, profile.city, profile.province].filter(Boolean).join(', ')
   const initial = (profile.name || profile.email || '?').trim().charAt(0).toUpperCase()
   return (
-    <section className="sd-card sd-side-profile" aria-labelledby="seller-side-profile">
+    <section className="sd-side-profile" aria-labelledby="seller-side-profile">
       <div className="sd-side-head">
         {profile.picture
           ? <img className="sd-avatar-img" src={profile.picture} alt="" referrerPolicy="no-referrer" />
@@ -509,6 +526,7 @@ export default function Seller() {
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
   const [dataLoading, setDataLoading] = useState(true)
+  const [profileOpen, setProfileOpen] = useState(false)
 
   const fetchData = useCallback(() => Promise.all([api('/api/seller/lots'), api('/api/seller/profile')]), [])
 
@@ -571,69 +589,72 @@ export default function Seller() {
   return (
     <>
       <Header subtitle="Seller" />
-      <main className="sd" id="main-content" tabIndex={-1}>
-        <section className="sd-hero">
-          <div><span className="sd-eyebrow">Seller dashboard</span><h1>Manage your listings</h1><p>Post your lot, keep its status up to date, and let buyers around Mamburao find it on the map.</p></div>
-          <button className="sd-cta" onClick={startNew}>Post a new lot</button>
-        </section>
+      <div className="sd-green-shell">
+        <main className="sd sd-dash-page" id="main-content" tabIndex={-1}>
+          <section className="sd-hero sd-hero-plain">
+            <div><span className="sd-eyebrow">Seller dashboard</span><h1>Manage your listings</h1><p>Post your lot, keep its status up to date, and let buyers around Mamburao find it on the map.</p></div>
+            <button className="sd-cta" onClick={startNew}>Post a new lot</button>
+          </section>
 
-        <div className="sd-stats">
-          <div className="sd-stat"><b>{lots.length}</b><span>Total listings</span></div>
-          <div className="sd-stat"><b>{liveAvailable}</b><span>Approved & available</span></div>
-          <div className="sd-stat"><b>{lots.filter(lot => lot.status === 'sold').length}</b><span>Sold</span></div>
-          <div className="sd-stat"><b>{pending}</b><span>Pending review</span></div>
-        </div>
+          <div className="sd-dash">
+            <aside className="sd-side" aria-label="Your profile">
+              <ProfileSummary profile={profile} onEdit={() => setProfileOpen(true)} />
+            </aside>
 
-        <div className="sd-dash">
-          <aside className="sd-side" aria-label="Your profile">
-            <ProfileSummary profile={profile} onEdit={() => setTab('profile')} />
-          </aside>
+            <div className="sd-dash-main sd-panel">
+              <div className="sd-stats">
+                <div className="sd-stat"><b>{lots.length}</b><span>Total listings</span></div>
+                <div className="sd-stat"><b>{liveAvailable}</b><span>Approved & available</span></div>
+                <div className="sd-stat"><b>{lots.filter(lot => lot.status === 'sold').length}</b><span>Sold</span></div>
+                <div className="sd-stat"><b>{pending}</b><span>Pending review</span></div>
+              </div>
 
-          <div className="sd-dash-main">
-            <div className="sd-tabs" role="group" aria-label="Seller dashboard sections">
-              <button className={tab === 'overview' ? 'on' : ''} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Overview</button>
-              <button className={tab === 'post' ? 'on' : ''} aria-pressed={tab === 'post'} onClick={startNew}>{editing ? 'Edit lot' : 'Post a lot'}</button>
-              <button className={tab === 'listings' ? 'on' : ''} aria-pressed={tab === 'listings'} onClick={() => setTab('listings')}>My listings ({lots.length})</button>
-              <button className={tab === 'profile' ? 'on' : ''} aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
+              <div className="sd-tabs" role="group" aria-label="Seller dashboard sections">
+                <button className={tab === 'overview' ? 'on' : ''} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Overview</button>
+                <button className={tab === 'post' ? 'on' : ''} aria-pressed={tab === 'post'} onClick={startNew}>{editing ? 'Edit lot' : 'Post a lot'}</button>
+                <button className={tab === 'listings' ? 'on' : ''} aria-pressed={tab === 'listings'} onClick={() => setTab('listings')}>My listings ({lots.length})</button>
+              </div>
+
+              {toast && <div className="sd-toast" role="status">{toast}<button type="button" onClick={() => setToast('')} aria-label="Dismiss notification">×</button></div>}
+              {error && <div className="sd-error" role="alert">{error}<button type="button" onClick={load}>Try again</button></div>}
+              {dataLoading && <div className="sd-page-status" role="status">Loading your listings…</div>}
+
+              {!dataLoading && tab === 'overview' && (
+                <div className="sd-grid2">
+                  <div className="sd-card"><h2>Getting started</h2><ul className="sd-check">{steps.map(([title, done]) => <li key={title} className={done ? 'done' : ''}><span className="sd-tick">{done ? '✓' : ''}</span><span>{title}</span></li>)}</ul></div>
+                  <div className="sd-card"><h2>Tips for a good listing</h2><p className="mu">Mark the lot’s corners carefully, because the size comes from the boundary you draw.</p><p className="mu">Set the status to <b>reserved</b> or <b>sold</b> as soon as it changes, so buyers don’t waste time.</p><p className="mu">New and edited listings are reviewed by the admin before they appear to buyers.</p></div>
+                </div>
+              )}
+
+              {tab === 'post' && <LotForm key={editing?.id ?? 'new'} lot={editing} profile={profile} onSaved={saved} onCancel={() => setTab('listings')} />}
+
+              {!dataLoading && tab === 'listings' && (
+                <div className="sd-card">
+                  <div className="sd-section-head"><div><h2>My listings</h2><p className="mu">Approval and availability are tracked separately.</p></div><button type="button" className="pri" onClick={startNew}>Post a lot</button></div>
+                  {lots.length === 0 && <div className="sd-empty">You haven’t posted a lot yet.<div className="row" style={{ justifyContent: 'center' }}><button className="pri" onClick={startNew}>Post your first lot</button></div></div>}
+                  {lots.map(lot => (
+                    <LotCard
+                      key={lot.id}
+                      lot={lot}
+                      variant="compact"
+                      mapUrl={lot.approval === 'approved' ? '/map?lot=' + lot.id : '/map'}
+                      meta={<span className={'badge ' + lot.approval}>{APPROVAL[lot.approval] || lot.approval}</span>}
+                      actions={<>
+                        <select value={lot.status} onChange={event => changeStatus(lot, event.target.value)} aria-label={`Change status for ${lot.title}`}><option>available</option><option>reserved</option><option>sold</option></select>
+                        <button type="button" onClick={() => edit(lot)}>Edit</button><button type="button" className="del" onClick={() => remove(lot)}>Delete</button>
+                      </>}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-
-            {toast && <div className="sd-toast" role="status">{toast}<button type="button" onClick={() => setToast('')} aria-label="Dismiss notification">×</button></div>}
-            {error && <div className="sd-error" role="alert">{error}<button type="button" onClick={load}>Try again</button></div>}
-            {dataLoading && <div className="sd-page-status" role="status">Loading your listings…</div>}
-
-            {!dataLoading && tab === 'overview' && (
-              <div className="sd-grid2">
-                <div className="sd-card"><h2>Getting started</h2><ul className="sd-check">{steps.map(([title, done]) => <li key={title} className={done ? 'done' : ''}><span className="sd-tick">{done ? '✓' : ''}</span><span>{title}</span></li>)}</ul></div>
-                <div className="sd-card"><h2>Tips for a good listing</h2><p className="mu">Mark the lot’s corners carefully, because the size comes from the boundary you draw.</p><p className="mu">Set the status to <b>reserved</b> or <b>sold</b> as soon as it changes, so buyers don’t waste time.</p><p className="mu">New and edited listings are reviewed by the admin before they appear to buyers.</p></div>
-              </div>
-            )}
-
-            {tab === 'post' && <LotForm key={editing?.id ?? 'new'} lot={editing} profile={profile} onSaved={saved} onCancel={() => setTab('listings')} />}
-
-            {!dataLoading && tab === 'listings' && (
-              <div className="sd-card">
-                <div className="sd-section-head"><div><h2>My listings</h2><p className="mu">Approval and availability are tracked separately.</p></div><button type="button" className="pri" onClick={startNew}>Post a lot</button></div>
-                {lots.length === 0 && <div className="sd-empty">You haven’t posted a lot yet.<div className="row" style={{ justifyContent: 'center' }}><button className="pri" onClick={startNew}>Post your first lot</button></div></div>}
-                {lots.map(lot => (
-                  <LotCard
-                    key={lot.id}
-                    lot={lot}
-                    variant="compact"
-                    mapUrl={lot.approval === 'approved' ? '/map?lot=' + lot.id : '/map'}
-                    meta={<span className={'badge ' + lot.approval}>{APPROVAL[lot.approval] || lot.approval}</span>}
-                    actions={<>
-                      <select value={lot.status} onChange={event => changeStatus(lot, event.target.value)} aria-label={`Change status for ${lot.title}`}><option>available</option><option>reserved</option><option>sold</option></select>
-                      <button type="button" onClick={() => edit(lot)}>Edit</button><button type="button" className="del" onClick={() => remove(lot)}>Delete</button>
-                    </>}
-                  />
-                ))}
-              </div>
-            )}
-
-            {!dataLoading && tab === 'profile' && <ProfileTab profile={profile} setProfile={setProfile} flash={flash} />}
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
+
+      {profileOpen && profile && (
+        <ProfileDialog profile={profile} setProfile={setProfile} flash={flash} onClose={() => setProfileOpen(false)} />
+      )}
     </>
   )
 }

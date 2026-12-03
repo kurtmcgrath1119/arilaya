@@ -10,7 +10,7 @@ import './seller.css'
 function ProfileSummary({ profile, onEdit }) {
   if (!profile) {
     return (
-      <section className="sd-card sd-side-profile" aria-label="Your profile">
+      <section className="sd-side-profile" aria-label="Your profile">
         <h2>Your profile</h2>
         <p className="mu">Loading your profile…</p>
       </section>
@@ -19,7 +19,7 @@ function ProfileSummary({ profile, onEdit }) {
   const address = [profile.street, profile.barangay, profile.city, profile.province].filter(Boolean).join(', ')
   const initial = (profile.name || profile.email || '?').trim().charAt(0).toUpperCase()
   return (
-    <section className="sd-card sd-side-profile" aria-labelledby="buyer-side-profile">
+    <section className="sd-side-profile" aria-labelledby="buyer-side-profile">
       <div className="sd-side-head">
         {profile.picture
           ? <img className="sd-avatar-img" src={profile.picture} alt="" referrerPolicy="no-referrer" />
@@ -39,7 +39,7 @@ function ProfileSummary({ profile, onEdit }) {
   )
 }
 
-function ProfileTab({ profile, setProfile, flash }) {
+function ProfileTab({ profile, setProfile, flash, onSaved }) {
   const id = useId()
   const [v, setV] = useState({
     phone: profile.phone || '', street: profile.street || '', barangay: profile.barangay || '',
@@ -57,6 +57,7 @@ function ProfileTab({ profile, setProfile, flash }) {
       await api('/api/buyer/profile', { method: 'PATCH', body: v })
       setProfile({ ...profile, ...v })
       flash('Profile saved.')
+      onSaved?.()
     } catch (error) {
       setErr(error.message)
     } finally {
@@ -66,7 +67,7 @@ function ProfileTab({ profile, setProfile, flash }) {
 
   return (
     <form className="sd-card sd-profile" onSubmit={save}>
-      <h3>Your profile</h3>
+      <h2>Edit your profile</h2>
       <table><tbody>
         <tr><td>Name</td><td>{profile.name}</td></tr>
         <tr><td>Email</td><td>{profile.email}</td></tr>
@@ -88,6 +89,22 @@ function ProfileTab({ profile, setProfile, flash }) {
   )
 }
 
+function ProfileDialog({ profile, setProfile, flash, onClose }) {
+  useEffect(() => {
+    const onKeyDown = event => { if (event.key === 'Escape') onClose() }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+  return (
+    <div className="sd-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+      <div className="sd-modal" role="dialog" aria-modal="true" aria-label="Edit your profile">
+        <button type="button" className="sd-modal-close" onClick={onClose} aria-label="Close profile editor">×</button>
+        <ProfileTab profile={profile} setProfile={setProfile} flash={flash} onSaved={onClose} />
+      </div>
+    </div>
+  )
+}
+
 export default function Buyer() {
   const { user, loading } = useAuth()
   const [tab, setTab] = useState('overview')
@@ -98,6 +115,7 @@ export default function Buyer() {
   const [error, setError] = useState('')
   const [dataLoading, setDataLoading] = useState(true)
   const [compareIds, setCompareIds] = useState([])
+  const [profileOpen, setProfileOpen] = useState(false)
 
   const fetchData = useCallback(() => Promise.all([
     api('/api/buyer/favorites'), api('/api/lots'), api('/api/buyer/profile')
@@ -165,38 +183,38 @@ export default function Buyer() {
   return (
     <>
       <Header subtitle="Buyer" />
-      <main className="sd" id="main-content" tabIndex={-1}>
-        <section className="sd-hero">
-          <div>
-            <span className="sd-eyebrow">Mamburao, Occidental Mindoro</span>
-            <h1>{tab === 'saved' ? 'Your saved lots' : tab === 'profile' ? 'Your profile' : 'Buyer dashboard'}</h1>
-            <p>Browse available lots in Mamburao, save the ones you like, and contact sellers when you’re ready.</p>
-          </div>
-          <Link className="sd-cta" to="/map">Browse the map</Link>
-        </section>
-
-        <div className="sd-stats">
-          <div className="sd-stat"><b>{saved.length}</b><span>Saved lots</span></div>
-          <div className="sd-stat"><b>{savedAvailable}</b><span>Saved and still available</span></div>
-          <div className="sd-stat"><b>{available.length}</b><span>Lots available now</span></div>
-          <div className="sd-stat"><b>{barangays}</b><span>Barangays with lots</span></div>
-        </div>
-
-        <div className="sd-dash">
-          <aside className="sd-side" aria-label="Your profile">
-            <ProfileSummary profile={profile} onEdit={() => setTab('profile')} />
-          </aside>
-
-          <div className="sd-dash-main">
-            <div className="sd-tabs" role="group" aria-label="Buyer dashboard sections">
-              <button className={tab === 'overview' ? 'on' : ''} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Overview</button>
-              <button className={tab === 'saved' ? 'on' : ''} aria-pressed={tab === 'saved'} onClick={() => setTab('saved')}>Saved lots ({saved.length})</button>
-              <button className={tab === 'profile' ? 'on' : ''} aria-pressed={tab === 'profile'} onClick={() => setTab('profile')}>Profile</button>
+      <div className="sd-green-shell">
+        <main className="sd sd-dash-page" id="main-content" tabIndex={-1}>
+          <section className="sd-hero sd-hero-plain">
+            <div>
+              <span className="sd-eyebrow">Mamburao, Occidental Mindoro</span>
+              <h1>{tab === 'saved' ? 'Your saved lots' : 'Buyer dashboard'}</h1>
+              <p>Browse available lots in Mamburao, save the ones you like, and contact sellers when you’re ready.</p>
             </div>
+            <Link className="sd-cta" to="/map">Browse the map</Link>
+          </section>
 
-            {toast && <div className="sd-toast" role="status">{toast}<button type="button" onClick={() => setToast('')} aria-label="Dismiss notification">×</button></div>}
-            {error && <div className="sd-error" role="alert">{error}<button type="button" onClick={load}>Try again</button></div>}
-            {dataLoading && <div className="sd-page-status" role="status">Loading your lots…</div>}
+          <div className="sd-dash">
+            <aside className="sd-side" aria-label="Your profile">
+              <ProfileSummary profile={profile} onEdit={() => setProfileOpen(true)} />
+            </aside>
+
+            <div className="sd-dash-main sd-panel">
+              <div className="sd-stats">
+                <div className="sd-stat"><b>{saved.length}</b><span>Saved lots</span></div>
+                <div className="sd-stat"><b>{savedAvailable}</b><span>Saved and still available</span></div>
+                <div className="sd-stat"><b>{available.length}</b><span>Lots available now</span></div>
+                <div className="sd-stat"><b>{barangays}</b><span>Barangays with lots</span></div>
+              </div>
+
+              <div className="sd-tabs" role="group" aria-label="Buyer dashboard sections">
+                <button className={tab === 'overview' ? 'on' : ''} aria-pressed={tab === 'overview'} onClick={() => setTab('overview')}>Overview</button>
+                <button className={tab === 'saved' ? 'on' : ''} aria-pressed={tab === 'saved'} onClick={() => setTab('saved')}>Saved lots ({saved.length})</button>
+              </div>
+
+              {toast && <div className="sd-toast" role="status">{toast}<button type="button" onClick={() => setToast('')} aria-label="Dismiss notification">×</button></div>}
+              {error && <div className="sd-error" role="alert">{error}<button type="button" onClick={load}>Try again</button></div>}
+              {dataLoading && <div className="sd-page-status" role="status">Loading your lots…</div>}
 
             {!dataLoading && tab === 'overview' && (
               <>
@@ -266,11 +284,14 @@ export default function Buyer() {
                 )}
               </div>
             )}
-
-            {!dataLoading && tab === 'profile' && profile && <ProfileTab profile={profile} setProfile={setProfile} flash={flash} />}
           </div>
         </div>
-      </main>
+        </main>
+      </div>
+
+      {profileOpen && profile && (
+        <ProfileDialog profile={profile} setProfile={setProfile} flash={flash} onClose={() => setProfileOpen(false)} />
+      )}
     </>
   )
 }
