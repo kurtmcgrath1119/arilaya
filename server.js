@@ -430,7 +430,7 @@ app.delete('/api/admin/lots/:id/photos/:photoId', optionalAuth, admin, async (re
 
 app.get('/api/seller/profile', optionalAuth, requireRole('seller'), async (req, res) => {
   const profile = await db.one(
-    'SELECT name, email, phone, street, barangay, city, province, verified, created_at FROM profiles WHERE id = $1',
+    'SELECT name, email, picture, phone, street, barangay, city, province, verified, created_at FROM profiles WHERE id = $1',
     [req.profile.id]
   );
   res.json(profile);
@@ -587,7 +587,7 @@ app.delete('/api/seller/lots/:id', optionalAuth, requireRole('seller'), async (r
 
 app.get('/api/buyer/profile', optionalAuth, requireRole('buyer'), async (req, res) => {
   const profile = await db.one(
-    'SELECT name, email, phone, street, barangay, city, province, created_at FROM profiles WHERE id = $1',
+    'SELECT name, email, picture, phone, street, barangay, city, province, created_at FROM profiles WHERE id = $1',
     [req.profile.id]
   );
   res.json(profile);
