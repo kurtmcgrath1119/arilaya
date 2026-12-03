@@ -29,22 +29,6 @@ function Icon({ name }) {
   )
 }
 
-function MarqueeRow({ items, large = false, reverse = false }) {
-  const group = hidden => (
-    <div className="hm-marquee-group" aria-hidden={hidden || undefined}>
-      {items.map(item => <span className="hm-marquee-item" key={item}>{item}</span>)}
-    </div>
-  )
-  return (
-    <div className={`hm-marquee-row${large ? ' hm-marquee-row-lg' : ''}${reverse ? ' hm-marquee-reverse' : ''}`}>
-      <div className="hm-marquee-track">
-        {group(false)}
-        {group(true)}
-      </div>
-    </div>
-  )
-}
-
 const BUYER = [
   { i: 'map', t: 'Browse the map', d: 'See admin-reviewed lots across Mamburao on a street or satellite map.' },
   { i: 'search', t: 'Search your way', d: 'Search by road or landmark, or choose a barangay and land type.' },
@@ -202,34 +186,40 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="hm-section hm-features" id="features" aria-labelledby="features-title">
-          <div className="hm-section-head hm-center">
+        <section className="hm-scroller" id="features" aria-labelledby="features-title">
+          <div className="hm-scroller-head">
             <span className="hm-eyebrow">Built for both sides</span>
             <h2 id="features-title">Whether you’re buying or selling</h2>
             <p>Simple tools for finding the right property—or helping the right buyer find yours.</p>
+            <div className="hm-role-switch" role="group" aria-label="Choose your role">
+              <button type="button" className={role === 'buyer' ? 'on' : ''} aria-pressed={role === 'buyer'} onClick={() => setRole('buyer')}>I’m a buyer</button>
+              <button type="button" className={role === 'seller' ? 'on' : ''} aria-pressed={role === 'seller'} onClick={() => setRole('seller')}>I’m a seller</button>
+            </div>
           </div>
-          <div className="hm-role-switch" role="group" aria-label="Choose your role">
-            <button type="button" className={role === 'buyer' ? 'on' : ''} aria-pressed={role === 'buyer'} onClick={() => setRole('buyer')}>I’m a buyer</button>
-            <button type="button" className={role === 'seller' ? 'on' : ''} aria-pressed={role === 'seller'} onClick={() => setRole('seller')}>I’m a seller</button>
+
+          <div className="hm-marquee hm-scroller-marquee" aria-label={role === 'buyer' ? 'Buyer tools' : 'Seller tools'}>
+            <div className="hm-marquee-row">
+              <div className="hm-marquee-track">
+                {[false, true].map(hidden => (
+                  <div className="hm-marquee-group" key={hidden ? 'clone' : 'main'} aria-hidden={hidden || undefined}>
+                    {points.map(point => (
+                      <article className="hm-scroll-item" key={point.t}>
+                        <span className="hm-scroll-icon"><Icon name={point.i} /></span>
+                        <h3 className="hm-scroll-title">{point.t}</h3>
+                        <p className="hm-scroll-desc">{point.d}</p>
+                      </article>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-          <div className="hm-feature-grid" key={role}>
-            {points.map(point => (
-              <article className="hm-feature-card" key={point.t}>
-                <span className="hm-feature-icon"><Icon name={point.i} /></span>
-                <h3>{point.t}</h3><p>{point.d}</p>
-              </article>
-            ))}
-          </div>
-          <div className="hm-feature-cta">
+
+          <div className="hm-scroller-cta">
             {role === 'buyer'
               ? <Link className="hm-btn hm-btn-primary" to="/map">Start exploring</Link>
               : <Link className="hm-btn hm-btn-primary" to={sellerLink}>{user?.role === 'seller' ? 'Open seller dashboard' : 'Become a seller'}</Link>}
           </div>
-        </section>
-
-        <section className="hm-marquee" aria-label="AriLaya in Mamburao">
-          <MarqueeRow large items={['Find your place', 'Mamburao', 'Occidental Mindoro']} />
-          <MarqueeRow reverse items={['Residential', 'Agricultural', 'Commercial', 'Industrial', 'Admin-reviewed listings']} />
         </section>
 
         <section className="hm-section hm-how" id="how-it-works" aria-labelledby="how-title">
