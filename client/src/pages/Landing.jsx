@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, BARANGAYS, peso } from '../api'
+import { api, BARANGAYS } from '../api'
 import { useAuth } from '../useAuth'
 import Brand from '../Brand'
 import Header from '../Header'
@@ -78,13 +78,11 @@ export default function Landing() {
     return () => { active = false }
   }, [])
 
-  const { available, barangays, latest, lowestPrice } = useMemo(() => {
+  const { available, latest } = useMemo(() => {
     const open = lots.filter(lot => lot.status === 'available')
     return {
       available: open,
-      barangays: new Set(open.map(lot => lot.barangay)).size,
-      latest: [...open].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || ''))).slice(0, 3),
-      lowestPrice: open.length ? Math.min(...open.map(lot => lot.price)) : null
+      latest: [...open].sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || ''))).slice(0, 3)
     }
   }, [lots])
 
@@ -153,36 +151,24 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="hm-trust" aria-label="AriLaya at a glance">
-          <div><Icon name="shield" /><span><strong>Admin-reviewed</strong>Listings checked before publication</span></div>
-          <div><Icon name="map" /><span><strong>Mapped boundaries</strong>See the shape of each lot</span></div>
-          <div><Icon name="eye" /><span><strong>Photo galleries</strong>Preview before you visit</span></div>
-        </section>
-
         <section className="hm-section hm-featured" id="lots" aria-labelledby="featured-title">
-          <div className="hm-section-head hm-reveal">
+          <div className="hm-section-head">
             <div><span className="hm-eyebrow">Current listings</span><h2 id="featured-title">Available lots in Mamburao</h2></div>
             <Link className="hm-text-link" to="/map">View all lots <span aria-hidden="true">→</span></Link>
-          </div>
-          <div className="hm-inventory-stats hm-reveal">
-            <div><strong>{loading ? '—' : available.length}</strong><span>Available now</span></div>
-            <div><strong>{loading ? '—' : barangays}</strong><span>Barangays represented</span></div>
-            <div><strong>{loading || lowestPrice === null ? '—' : peso(lowestPrice)}</strong><span>Lowest available price</span></div>
-            <p>Live from the AriLaya listing database. Status can change as sellers update their lots.</p>
           </div>
           {error && <div className="hm-notice" role="status">Live inventory is unavailable right now. You can still open the map to try again.</div>}
           {loading && <div className="hm-listing-grid" aria-label="Loading featured lots"><div className="hm-lot-skeleton" /><div className="hm-lot-skeleton" /><div className="hm-lot-skeleton" /></div>}
           {!loading && !error && latest.length > 0 && (
-            <div className="hm-listing-grid hm-reveal">
+            <div className="hm-listing-grid">
               {latest.map(lot => <LotCard key={lot.id} lot={lot} mapUrl={'/map?lot=' + lot.id} />)}
             </div>
           )}
           {!loading && !error && latest.length === 0 && (
-            <div className="hm-empty hm-reveal"><Icon name="home" /><h3>No available lots yet</h3><p>Check back soon, or create a seller account to publish the first listing.</p><Link className="hm-btn hm-btn-primary" to={sellerLink}>List a lot</Link></div>
+            <div className="hm-empty"><Icon name="home" /><h3>No available lots yet</h3><p>Check back soon, or create a seller account to publish the first listing.</p><Link className="hm-btn hm-btn-primary" to={sellerLink}>List a lot</Link></div>
           )}
         </section>
 
-        <section className="hm-section hm-about hm-reveal" id="about" aria-labelledby="about-title">
+        <section className="hm-section hm-about" id="about" aria-labelledby="about-title">
           <div className="hm-about-visual">
             <img src="/hero.jpg" alt="Aerial view of Mamburao, its neighborhoods, airport, and coastline" width="1024" height="768" loading="lazy" />
             <div className="hm-about-badge"><Icon name="map" /><span><strong>One map. Clearer decisions.</strong>Search locally before you travel.</span></div>
@@ -200,7 +186,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="hm-section hm-features hm-reveal" id="features" aria-labelledby="features-title">
+        <section className="hm-section hm-features" id="features" aria-labelledby="features-title">
           <div className="hm-section-head hm-center">
             <span className="hm-eyebrow">Built for both sides</span>
             <h2 id="features-title">Whether you’re buying or selling</h2>
@@ -225,7 +211,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="hm-section hm-how hm-reveal" id="how-it-works" aria-labelledby="how-title">
+        <section className="hm-section hm-how" id="how-it-works" aria-labelledby="how-title">
           <div className="hm-section-head hm-center">
             <span className="hm-eyebrow">How it works</span>
             <h2 id="how-title">From listing to site visit</h2>
@@ -237,14 +223,14 @@ export default function Landing() {
           </ol>
         </section>
 
-        <section className="hm-section hm-faq hm-reveal" id="faq" aria-labelledby="faq-title">
+        <section className="hm-section hm-faq" id="faq" aria-labelledby="faq-title">
           <div className="hm-faq-intro"><span className="hm-eyebrow">Good to know</span><h2 id="faq-title">Questions before you start</h2><p>Clear expectations make better property decisions.</p><Link className="hm-text-link" to="/map">Explore the map <span aria-hidden="true">→</span></Link></div>
           <div className="hm-faq-list">
             {FAQS.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}
           </div>
         </section>
 
-        <section className="hm-final-cta hm-reveal" aria-labelledby="cta-title">
+        <section className="hm-final-cta" aria-labelledby="cta-title">
           <div><span className="hm-eyebrow">Your next move</span><h2 id="cta-title">Ready to find your place in Mamburao?</h2><p>Explore what’s available today, or list your lot and let local buyers find you.</p></div>
           <div className="hm-actions"><Link className="hm-btn hm-btn-primary" to="/map">Browse the map</Link><Link className="hm-btn hm-btn-light" to={sellerLink}>{user?.role === 'seller' ? 'Manage listings' : 'List your lot'}</Link></div>
         </section>
